@@ -1,0 +1,1904 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Prism settings",
+  "description": "config.json next to Prism.exe. Changes apply within ~1 s while running. Omitted keys use their default. Comments and trailing commas are allowed in the file. 'x-group' and 'x-order' are UI hints for launchers; 'x-format': 'color' asks for a colour picker; 'x-layout': 'tabs' shows each group as a tab, described by 'x-groups'; 'x-show-when' shows a setting only while other settings have the listed values.",
+  "x-game": "PRISM_LIGHTING",
+  "x-outputs": [
+    "lighting"
+  ],
+  "x-layout": "tabs",
+  "x-groups": {
+    "Active": {
+      "icon": "",
+      "description": "What your keyboard shows normally."
+    },
+    "Reactive": {
+      "icon": "",
+      "description": "What a key does when you press it. Drawn on top of Active."
+    },
+    "Idle": {
+      "icon": "",
+      "description": "Takes over when you haven't touched the keyboard for a while. Any key brings Active back."
+    },
+    "Sleep": {
+      "icon": "",
+      "description": "While Windows has your monitor turned off."
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "effect": {
+      "type": "string",
+      "default": "spectrum",
+      "enum": [
+        "solid",
+        "spectrum",
+        "color-fusion",
+        "rainbow-split",
+        "snowfall",
+        "audio-visualizer"
+      ],
+      "title": "Effect",
+      "x-group": "Active",
+      "x-order": 1,
+      "description": "",
+      "x-enum-descriptions": {
+        "solid": "One colour across the whole keyboard.",
+        "spectrum": "Colour bands rolling across the keyboard: the rainbow, or your own colours.",
+        "color-fusion": "Top and bottom halves in two colours with a red sweep, in three motions.",
+        "rainbow-split": "Bands sweep out from the middle of the keyboard to both edges; the other keys stay off.",
+        "snowfall": "Snowflakes drift down the keyboard over a dark background.",
+        "audio-visualizer": "Reacts to sound: levels light up in green, orange and red. With no sound the keys show the idle colour."
+      },
+      "x-enum-aliases": {
+        "rainbow": "spectrum",
+        "pink-green": "spectrum",
+        "fusion": "color-fusion",
+        "fusion-flow": "color-fusion"
+      }
+    },
+    "fusionMotion": {
+      "type": "string",
+      "default": "flow",
+      "enum": [
+        "fade",
+        "flow",
+        "sweep"
+      ],
+      "title": "Motion",
+      "x-group": "Active",
+      "x-order": 1.05,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "fade": "The halves slowly trade colours under a slanted sweep, like GG's preset.",
+        "flow": "All three colours flow as waves: top half right, bottom half left.",
+        "sweep": "The sweep crosses the top rows, then the bottom rows, swapping the halves. The bottom spreads out from the spacebar."
+      }
+    },
+    "fusionTopColor": {
+      "type": "string",
+      "default": "#FF00E6",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Top rows",
+      "x-group": "Active",
+      "x-order": 1.1,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ]
+      },
+      "description": ""
+    },
+    "fusionBottomColor": {
+      "type": "string",
+      "default": "#FFEA00",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Bottom rows",
+      "x-group": "Active",
+      "x-order": 1.2,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ]
+      },
+      "description": ""
+    },
+    "fusionSweepColor": {
+      "type": "string",
+      "default": "#FF0000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Sweep",
+      "x-group": "Active",
+      "x-order": 1.3,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ]
+      },
+      "description": ""
+    },
+    "fusionLeadColor": {
+      "type": "string",
+      "default": "#C00000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Sweep lead",
+      "x-group": "Active",
+      "x-order": 1.35,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ],
+        "fusionMotion": [
+          "fade"
+        ]
+      },
+      "description": "The key at the front of the sweep. Default is a slightly darker red."
+    },
+    "fusionSweepWidth": {
+      "type": "integer",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 6,
+      "title": "Sweep width",
+      "x-group": "Active",
+      "x-order": 1.36,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ],
+        "fusionMotion": [
+          "fade"
+        ]
+      },
+      "description": "Keys wide."
+    },
+    "fusionLeadWidth": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 4,
+      "title": "Sweep lead width",
+      "x-group": "Active",
+      "x-order": 1.37,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ],
+        "fusionMotion": [
+          "fade"
+        ]
+      },
+      "description": "Keys wide. 0 = no lead."
+    },
+    "fusionSweepSlant": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 3,
+      "title": "Sweep slant",
+      "x-group": "Active",
+      "x-order": 1.38,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ],
+        "fusionMotion": [
+          "fade"
+        ]
+      },
+      "description": "Keys each row runs ahead of the row below, for depth. 0 = straight."
+    },
+    "fusionSpeed": {
+      "type": "integer",
+      "default": 70,
+      "minimum": 1,
+      "maximum": 100,
+      "title": "Speed",
+      "x-group": "Active",
+      "x-order": 1.39,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ]
+      },
+      "description": ""
+    },
+    "fusionColorsReset": {
+      "x-action": "reset",
+      "x-keys": [
+        "fusionTopColor",
+        "fusionBottomColor",
+        "fusionSweepColor",
+        "fusionLeadColor",
+        "fusionSweepWidth",
+        "fusionLeadWidth",
+        "fusionSweepSlant",
+        "fusionSpeed"
+      ],
+      "title": "Defaults",
+      "x-group": "Active",
+      "x-order": 1.4,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "color-fusion"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColors": {
+      "type": "string",
+      "default": "custom",
+      "enum": [
+        "rainbow",
+        "custom"
+      ],
+      "title": "Colors",
+      "x-group": "Active",
+      "x-order": 1.5,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "rainbow": "The whole colour wheel.",
+        "custom": "Your own 2 to 6 colours. Starts as pink and green."
+      }
+    },
+    "spectrumCount": {
+      "type": "integer",
+      "default": 2,
+      "minimum": 2,
+      "maximum": 6,
+      "title": "How many colors",
+      "x-group": "Active",
+      "x-order": 1.51,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColor1": {
+      "type": "string",
+      "default": "#FF0080",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Color 1",
+      "x-group": "Active",
+      "x-order": 1.52,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColor2": {
+      "type": "string",
+      "default": "#00FF2B",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Color 2",
+      "x-group": "Active",
+      "x-order": 1.53,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColor3": {
+      "type": "string",
+      "default": "#00A0FF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Color 3",
+      "x-group": "Active",
+      "x-order": 1.54,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ],
+        "spectrumCount": [
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColor4": {
+      "type": "string",
+      "default": "#FFC800",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Color 4",
+      "x-group": "Active",
+      "x-order": 1.55,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ],
+        "spectrumCount": [
+          "4",
+          "5",
+          "6"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColor5": {
+      "type": "string",
+      "default": "#8C00FF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Color 5",
+      "x-group": "Active",
+      "x-order": 1.56,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ],
+        "spectrumCount": [
+          "5",
+          "6"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumColor6": {
+      "type": "string",
+      "default": "#FF5000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Color 6",
+      "x-group": "Active",
+      "x-order": 1.57,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ],
+        "spectrumCount": [
+          "6"
+        ]
+      },
+      "description": ""
+    },
+    "spectrumBlend": {
+      "type": "string",
+      "default": "wheel",
+      "enum": [
+        "wheel",
+        "shortest",
+        "mix",
+        "solid"
+      ],
+      "title": "Blend",
+      "x-group": "Active",
+      "x-order": 1.58,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "wheel": "Passes through the colours in between on the colour wheel, so pink to green goes through blue.",
+        "shortest": "Takes the short way round the colour wheel.",
+        "mix": "A straight mix from one colour to the next. Softer, with no extra colours.",
+        "solid": "No blending: each colour has hard edges, with nothing in between."
+      }
+    },
+    "spectrumHold": {
+      "type": "integer",
+      "default": 60,
+      "minimum": 0,
+      "maximum": 90,
+      "title": "Hold on each color (%)",
+      "x-group": "Active",
+      "x-order": 1.59,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ],
+        "spectrumColors": [
+          "custom"
+        ]
+      },
+      "description": "How much of the time a key rests on each colour before moving on. 0 = always moving."
+    },
+    "spectrumDirection": {
+      "type": "string",
+      "default": "right",
+      "enum": [
+        "right",
+        "left",
+        "down",
+        "up",
+        "out",
+        "in",
+        "whole"
+      ],
+      "title": "Direction",
+      "x-group": "Active",
+      "x-order": 1.6,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "right": "Bands move left to right.",
+        "left": "Bands move right to left.",
+        "down": "Bands move top to bottom.",
+        "up": "Bands move bottom to top.",
+        "out": "Rings spread out from the middle.",
+        "in": "Rings close in on the middle.",
+        "whole": "Every key shows the same colour, cycling together."
+      }
+    },
+    "spectrumSize": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 25,
+      "maximum": 400,
+      "title": "Band size (%)",
+      "x-group": "Active",
+      "x-order": 1.61,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ]
+      },
+      "description": "Bigger = wider bands, fewer on the keyboard at once."
+    },
+    "spectrumSpeed": {
+      "type": "integer",
+      "default": 70,
+      "minimum": 1,
+      "maximum": 100,
+      "title": "Speed",
+      "x-group": "Active",
+      "x-order": 1.615,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ]
+      },
+      "description": "Also sets how fast Spectrum key presses cycle."
+    },
+    "spectrumReset": {
+      "x-action": "reset",
+      "x-keys": [
+        "spectrumColors",
+        "spectrumCount",
+        "spectrumColor1",
+        "spectrumColor2",
+        "spectrumColor3",
+        "spectrumColor4",
+        "spectrumColor5",
+        "spectrumColor6",
+        "spectrumBlend",
+        "spectrumHold",
+        "spectrumDirection",
+        "spectrumSize",
+        "spectrumSpeed"
+      ],
+      "title": "Defaults",
+      "x-group": "Active",
+      "x-order": 1.62,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "spectrum"
+        ]
+      },
+      "description": ""
+    },
+    "splitColors": {
+      "type": "string",
+      "default": "rainbow",
+      "enum": [
+        "rainbow",
+        "custom"
+      ],
+      "title": "Colors",
+      "x-group": "Active",
+      "x-order": 1.7,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "rainbow": "Each key has its rainbow colour: red in the middle, through to violet at the edges.",
+        "custom": "The band is one colour, set below."
+      }
+    },
+    "splitColor": {
+      "type": "string",
+      "default": "#FF0000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Band color",
+      "x-group": "Active",
+      "x-order": 1.71,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ],
+        "splitColors": [
+          "custom"
+        ]
+      },
+      "description": ""
+    },
+    "splitDirection": {
+      "type": "string",
+      "default": "out",
+      "enum": [
+        "out",
+        "in",
+        "bounce"
+      ],
+      "title": "Direction",
+      "x-group": "Active",
+      "x-order": 1.72,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "out": "From the middle out to both edges, then again from the middle.",
+        "in": "From both edges in to the middle.",
+        "bounce": "Out to the edges, then back in."
+      }
+    },
+    "splitWidth": {
+      "type": "integer",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 6,
+      "title": "Band width",
+      "x-group": "Active",
+      "x-order": 1.73,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": "Keys wide."
+    },
+    "splitTrail": {
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 8,
+      "title": "Trail",
+      "x-group": "Active",
+      "x-order": 1.74,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": "Keys behind the band that fade out. 0 = none."
+    },
+    "splitBackground": {
+      "type": "string",
+      "default": "#000000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Other keys",
+      "x-group": "Active",
+      "x-order": 1.75,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": "What keys show when the band isn't on them. Black = off."
+    },
+    "splitSpeed": {
+      "type": "integer",
+      "default": 70,
+      "minimum": 1,
+      "maximum": 100,
+      "title": "Speed",
+      "x-group": "Active",
+      "x-order": 1.76,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": ""
+    },
+    "splitReset": {
+      "x-action": "reset",
+      "x-keys": [
+        "splitColors",
+        "splitColor",
+        "splitDirection",
+        "splitWidth",
+        "splitTrail",
+        "splitBackground",
+        "splitSpeed"
+      ],
+      "title": "Defaults",
+      "x-group": "Active",
+      "x-order": 1.77,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "rainbow-split"
+        ]
+      },
+      "description": ""
+    },
+    "snowColor": {
+      "type": "string",
+      "default": "#FFFFFF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Snow",
+      "x-group": "Active",
+      "x-order": 1.8,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "snowfall"
+        ]
+      },
+      "description": ""
+    },
+    "snowBackground": {
+      "type": "string",
+      "default": "#000A1E",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Sky",
+      "x-group": "Active",
+      "x-order": 1.81,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "snowfall"
+        ]
+      },
+      "description": "What keys show between flakes. Black = off."
+    },
+    "snowDensity": {
+      "type": "integer",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 10,
+      "title": "Amount",
+      "x-group": "Active",
+      "x-order": 1.82,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "snowfall"
+        ]
+      },
+      "description": "1 = a few flakes, 10 = a blizzard."
+    },
+    "snowTrail": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 3,
+      "title": "Trail",
+      "x-group": "Active",
+      "x-order": 1.83,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "snowfall"
+        ]
+      },
+      "description": "Keys of faint streak above each flake. 0 = none."
+    },
+    "snowSpeed": {
+      "type": "integer",
+      "default": 70,
+      "minimum": 1,
+      "maximum": 100,
+      "title": "Speed",
+      "x-group": "Active",
+      "x-order": 1.84,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "snowfall"
+        ]
+      },
+      "description": ""
+    },
+    "snowReset": {
+      "x-action": "reset",
+      "x-keys": [
+        "snowColor",
+        "snowBackground",
+        "snowDensity",
+        "snowTrail",
+        "snowSpeed"
+      ],
+      "title": "Defaults",
+      "x-group": "Active",
+      "x-order": 1.85,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "snowfall"
+        ]
+      },
+      "description": ""
+    },
+    "audioStyle": {
+      "type": "string",
+      "default": "meter",
+      "enum": [
+        "meter",
+        "bars",
+        "center",
+        "scroll",
+        "scroll-auto",
+        "pulse",
+        "ripple"
+      ],
+      "title": "Style",
+      "x-group": "Active",
+      "x-order": 1.9,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      },
+      "x-enum-descriptions": {
+        "meter": "One level meter filling from the bottom-left corner in a slant: the bottom row first, Esc last.",
+        "bars": "A spectrum analyzer: each column is a pitch, bass on the left, rising from the bottom row.",
+        "center": "The analyzer mirrored: bass in the middle, treble out at both edges.",
+        "scroll": "The loudness over the last moments, scrolling from right to left like a graph. Has its own amplitude scale.",
+        "scroll-auto": "The same scrolling graph, measured against the music's own recent range, so loud music still moves every row.",
+        "pulse": "The keyboard together, by loudness, bass or beats: the whole board, from the middle, or rising from the bottom.",
+        "ripple": "Each beat sends a ring across the keyboard, from the middle, the bottom, both sides or a random spot."
+      }
+    },
+    "audioScrollScale": {
+      "x-group": "Active",
+      "x-order": 1.904,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "scroll"
+        ]
+      },
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 10,
+      "title": "Amplitude scale"
+    },
+    "audioPulseSource": {
+      "x-group": "Active",
+      "x-order": 1.908,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "pulse"
+        ]
+      },
+      "type": "string",
+      "default": "loudness",
+      "enum": [
+        "loudness",
+        "bass",
+        "beat"
+      ],
+      "title": "Pulse follows",
+      "x-enum-descriptions": {
+        "loudness": "How loud it is overall.",
+        "bass": "The bass only, so it thumps with the kick drum.",
+        "beat": "Flashes on each beat, then fades."
+      }
+    },
+    "audioPulseShape": {
+      "x-group": "Active",
+      "x-order": 1.912,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "pulse"
+        ]
+      },
+      "type": "string",
+      "default": "whole",
+      "enum": [
+        "whole",
+        "center",
+        "bottom"
+      ],
+      "title": "Pulse shape",
+      "x-enum-descriptions": {
+        "whole": "The whole keyboard at once.",
+        "center": "Grows out from the middle of the keyboard, further the louder it gets.",
+        "bottom": "Rises from the bottom row, higher the louder it gets."
+      }
+    },
+    "audioPulseColors": {
+      "x-group": "Active",
+      "x-order": 1.916,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "pulse"
+        ]
+      },
+      "type": "string",
+      "default": "levels",
+      "enum": [
+        "levels",
+        "custom",
+        "rainbow"
+      ],
+      "title": "Pulse colors",
+      "x-enum-descriptions": {
+        "levels": "The low, mid and high colours, by level.",
+        "custom": "One colour, set below.",
+        "rainbow": "A new colour of the rainbow on every beat."
+      }
+    },
+    "audioPulseColor": {
+      "x-group": "Active",
+      "x-order": 1.92,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "pulse"
+        ],
+        "audioPulseColors": [
+          "custom"
+        ]
+      },
+      "type": "string",
+      "default": "#FF00E6",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Pulse color"
+    },
+    "audioRippleOrigin": {
+      "x-group": "Active",
+      "x-order": 1.924,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "ripple"
+        ]
+      },
+      "type": "string",
+      "default": "center",
+      "enum": [
+        "center",
+        "bottom",
+        "sides",
+        "random"
+      ],
+      "title": "Rings start from",
+      "x-enum-descriptions": {
+        "center": "The middle of the keyboard.",
+        "bottom": "Below the spacebar, rising up the keyboard.",
+        "sides": "Both edges at once, meeting in the middle.",
+        "random": "A different random spot each time."
+      }
+    },
+    "audioRippleTrigger": {
+      "x-group": "Active",
+      "x-order": 1.928,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "ripple"
+        ]
+      },
+      "type": "string",
+      "default": "bass",
+      "enum": [
+        "bass",
+        "any"
+      ],
+      "title": "Ring on",
+      "x-enum-descriptions": {
+        "bass": "Bass beats, like the kick drum.",
+        "any": "Any jump in loudness: more rings with busy music."
+      }
+    },
+    "audioRippleSpeed": {
+      "x-group": "Active",
+      "x-order": 1.932,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "ripple"
+        ]
+      },
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 10,
+      "title": "Ring speed"
+    },
+    "audioRippleWidth": {
+      "x-group": "Active",
+      "x-order": 1.936,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "ripple"
+        ]
+      },
+      "type": "integer",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 4,
+      "title": "Ring width"
+    },
+    "audioRippleColors": {
+      "x-group": "Active",
+      "x-order": 1.94,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "ripple"
+        ]
+      },
+      "type": "string",
+      "default": "levels",
+      "enum": [
+        "levels",
+        "custom",
+        "rainbow"
+      ],
+      "title": "Ring colors",
+      "x-enum-descriptions": {
+        "levels": "The low, mid or high colour, by how strong the beat was.",
+        "custom": "One colour, set below.",
+        "rainbow": "Each ring a new colour of the rainbow."
+      }
+    },
+    "audioRippleColor": {
+      "x-group": "Active",
+      "x-order": 1.944,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "ripple"
+        ],
+        "audioRippleColors": [
+          "custom"
+        ]
+      },
+      "type": "string",
+      "default": "#00A0FF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Ring color"
+    },
+    "audioBeatSensitivity": {
+      "x-group": "Active",
+      "x-order": 1.948,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "pulse",
+          "ripple"
+        ]
+      },
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 10,
+      "title": "Beat sensitivity"
+    },
+    "audioScale": {
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 10,
+      "title": "Amplitude scale",
+      "x-group": "Active",
+      "x-order": 1.952,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ],
+        "audioStyle": [
+          "meter",
+          "bars",
+          "center",
+          "pulse",
+          "ripple"
+        ]
+      }
+    },
+    "audioSource": {
+      "type": "string",
+      "default": "all",
+      "enum": [
+        "all",
+        "default",
+        "mic"
+      ],
+      "title": "Listen to",
+      "x-group": "Active",
+      "x-order": 1.956,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      },
+      "x-enum-descriptions": {
+        "all": "Everything playing on any output device (works with Sonar).",
+        "default": "Only the Windows default output device.",
+        "mic": "Your default microphone."
+      }
+    },
+    "audioLowColor": {
+      "type": "string",
+      "default": "#00FF00",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Low level",
+      "x-group": "Active",
+      "x-order": 1.96,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "audioMidColor": {
+      "type": "string",
+      "default": "#FF8000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Mid level",
+      "x-group": "Active",
+      "x-order": 1.964,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "audioHighColor": {
+      "type": "string",
+      "default": "#FF0000",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "High level",
+      "x-group": "Active",
+      "x-order": 1.968,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "audioIdleColor": {
+      "type": "string",
+      "default": "#FFFFFF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Idle color (no sound)",
+      "x-group": "Active",
+      "x-order": 1.972,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "audioIdleBrightness": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "title": "Idle color brightness",
+      "x-group": "Active",
+      "x-order": 1.976,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "audioDecay": {
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 10,
+      "title": "Fall speed",
+      "x-group": "Active",
+      "x-order": 1.98,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "audioReset": {
+      "x-action": "reset",
+      "x-keys": [
+        "audioStyle",
+        "audioSource",
+        "audioLowColor",
+        "audioMidColor",
+        "audioHighColor",
+        "audioIdleColor",
+        "audioIdleBrightness",
+        "audioScale",
+        "audioDecay",
+        "audioScrollScale",
+        "audioPulseSource",
+        "audioPulseShape",
+        "audioPulseColors",
+        "audioPulseColor",
+        "audioRippleOrigin",
+        "audioRippleTrigger",
+        "audioRippleSpeed",
+        "audioRippleWidth",
+        "audioRippleColors",
+        "audioRippleColor",
+        "audioBeatSensitivity"
+      ],
+      "title": "Defaults",
+      "x-group": "Active",
+      "x-order": 1.99,
+      "x-sub": true,
+      "x-show-when": {
+        "effect": [
+          "audio-visualizer"
+        ]
+      }
+    },
+    "color": {
+      "type": "string",
+      "default": "blue",
+      "enum": [
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "cyan",
+        "blue",
+        "purple",
+        "pink",
+        "white",
+        "off",
+        "custom"
+      ],
+      "title": "Color",
+      "x-group": "Active",
+      "x-order": 2,
+      "x-show-when": {
+        "effect": [
+          "solid"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "custom": "Choose any colour below."
+      }
+    },
+    "customColor": {
+      "type": "string",
+      "default": "#00A0FF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Custom color",
+      "x-group": "Active",
+      "x-order": 3,
+      "x-show-when": {
+        "effect": [
+          "solid"
+        ],
+        "color": [
+          "custom"
+        ]
+      },
+      "description": ""
+    },
+    "brightness": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "title": "Brightness",
+      "x-group": "Active",
+      "x-order": 5,
+      "description": "For every layer."
+    },
+    "reactive": {
+      "type": "string",
+      "default": "off",
+      "enum": [
+        "off",
+        "keypress"
+      ],
+      "title": "Reactive effect",
+      "x-group": "Reactive",
+      "x-order": 6,
+      "description": "",
+      "x-enum-descriptions": {
+        "off": "Pressed keys don't light up.",
+        "keypress": "The key you press lights up, then fades back."
+      }
+    },
+    "reactiveStyle": {
+      "type": "string",
+      "default": "color",
+      "enum": [
+        "color",
+        "spectrum"
+      ],
+      "title": "Pressed key shows",
+      "x-group": "Reactive",
+      "x-order": 7,
+      "x-show-when": {
+        "reactive": [
+          "keypress"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "color": "Pressed keys light up in one colour.",
+        "spectrum": "Pressed keys cycle through Spectrum's colours: the rainbow, or your own colours if Spectrum's Colors is set to Custom (Active tab)."
+      },
+      "x-enum-aliases": {
+        "rainbow": "spectrum",
+        "palette": "spectrum",
+        "pink-green": "spectrum"
+      }
+    },
+    "reactiveCycle": {
+      "type": "string",
+      "default": "from-key",
+      "enum": [
+        "from-key",
+        "wave"
+      ],
+      "title": "Cycle starts",
+      "x-group": "Reactive",
+      "x-order": 7.5,
+      "x-show-when": {
+        "reactive": [
+          "keypress"
+        ],
+        "reactiveStyle": [
+          "spectrum"
+        ]
+      },
+      "description": "",
+      "x-enum-descriptions": {
+        "from-key": "Each key starts cycling from its own colour.",
+        "wave": "Keys show a wave running across the keyboard, so fast typing looks more random."
+      }
+    },
+    "reactiveColor": {
+      "type": "string",
+      "default": "#FFFFFF",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Key color",
+      "x-group": "Reactive",
+      "x-order": 8,
+      "x-show-when": {
+        "reactive": [
+          "keypress"
+        ],
+        "reactiveStyle": [
+          "color"
+        ]
+      },
+      "description": ""
+    },
+    "reactiveFadeMs": {
+      "type": "integer",
+      "default": 500,
+      "minimum": 50,
+      "maximum": 5000,
+      "title": "Fade time (ms)",
+      "x-group": "Reactive",
+      "x-order": 9,
+      "x-show-when": {
+        "reactive": [
+          "keypress"
+        ]
+      },
+      "description": "How long a key stays lit after you let go. An RGB key keeps cycling the whole time, then hands back at the end. Keys can have their own fade time in the per-key editor."
+    },
+    "idleEffect": {
+      "type": "string",
+      "default": "active",
+      "enum": [
+        "active",
+        "off",
+        "solid",
+        "spectrum",
+        "color-fusion",
+        "rainbow-split",
+        "snowfall",
+        "audio-visualizer"
+      ],
+      "title": "Idle effect",
+      "x-group": "Idle",
+      "x-order": 10,
+      "description": "",
+      "x-enum-descriptions": {
+        "active": "Keep showing the Active layer. No idle effect.",
+        "off": "Lights turn off.",
+        "solid": "One colour, set below.",
+        "spectrum": "Spectrum, with the settings on the Active tab.",
+        "color-fusion": "Color Fusion, with the settings on the Active tab.",
+        "rainbow-split": "Rainbow split, with the settings on the Active tab.",
+        "snowfall": "Snowfall, with the settings on the Active tab.",
+        "audio-visualizer": "Audio visualizer, with the settings on the Active tab."
+      },
+      "x-enum-aliases": {
+        "rainbow": "spectrum",
+        "pink-green": "spectrum",
+        "fusion": "color-fusion",
+        "fusion-flow": "color-fusion"
+      }
+    },
+    "idleColor": {
+      "type": "string",
+      "default": "#FF0078",
+      "pattern": "^#?[0-9A-Fa-f]{6}$",
+      "x-format": "color",
+      "title": "Idle color",
+      "x-group": "Idle",
+      "x-order": 11,
+      "x-show-when": {
+        "idleEffect": [
+          "solid"
+        ]
+      },
+      "description": ""
+    },
+    "idleMinutes": {
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 120,
+      "title": "Start after (minutes)",
+      "x-group": "Idle",
+      "x-order": 10.5,
+      "description": "Minutes without touching the keyboard. The mouse doesn't count."
+    },
+    "sleepBrightness": {
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "title": "Brightness when monitor sleeps",
+      "x-group": "Sleep",
+      "x-order": 13,
+      "description": "0 = lights off. 100 = no change."
+    },
+    "keyEffects": {
+      "type": "object",
+      "default": {},
+      "x-hidden": true,
+      "x-group": "Active",
+      "additionalProperties": {
+        "type": "object"
+      },
+      "description": "Per-key settings: bitmap index (\"0\"-\"131\") -> {\"active\": {effect, color}, \"reactive\": {mode, style, color, fadeMs}, \"idle\": {effect, color}, \"sleep\": {brightness}}; each part optional. Edited in Flux's key editor."
+    },
+    "profiles": {
+      "type": "array",
+      "default": [],
+      "x-hidden": true,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object"
+          }
+        }
+      },
+      "description": "Saved presets (Flux). Spectra ignores this."
+    },
+    "profile": {
+      "type": "string",
+      "default": "",
+      "x-hidden": true,
+      "description": "The loaded preset's name, or empty for an unsaved layout (Flux). Spectra ignores this."
+    }
+  },
+  "x-keyboard": {
+    "key": "keyEffects",
+    "layoutArgs": "--layout",
+    "previewArgs": "--preview",
+    "layers": [
+      {
+        "group": "Active",
+        "part": "active",
+        "field": "effect",
+        "previewArgs": "--layer active",
+        "options": [
+          {
+            "value": "off",
+            "label": "Off"
+          },
+          {
+            "value": "solid",
+            "label": "Solid color",
+            "color": true
+          },
+          {
+            "value": "spectrum",
+            "label": "Spectrum",
+            "aliases": [
+              "rainbow",
+              "pink-green"
+            ],
+            "settings": [
+              "spectrumColors",
+              "spectrumCount",
+              "spectrumColor1",
+              "spectrumColor2",
+              "spectrumColor3",
+              "spectrumColor4",
+              "spectrumColor5",
+              "spectrumColor6",
+              "spectrumBlend",
+              "spectrumHold",
+              "spectrumDirection",
+              "spectrumSize",
+              "spectrumSpeed"
+            ]
+          },
+          {
+            "value": "color-fusion",
+            "label": "Color Fusion",
+            "aliases": [
+              "fusion",
+              "fusion-flow"
+            ],
+            "settings": [
+              "fusionMotion",
+              "fusionTopColor",
+              "fusionBottomColor",
+              "fusionSweepColor",
+              "fusionLeadColor",
+              "fusionSweepWidth",
+              "fusionLeadWidth",
+              "fusionSweepSlant",
+              "fusionSpeed"
+            ]
+          },
+          {
+            "value": "rainbow-split",
+            "label": "Rainbow split",
+            "settings": [
+              "splitColors",
+              "splitColor",
+              "splitDirection",
+              "splitWidth",
+              "splitTrail",
+              "splitBackground",
+              "splitSpeed"
+            ]
+          },
+          {
+            "value": "snowfall",
+            "label": "Snowfall",
+            "settings": [
+              "snowColor",
+              "snowBackground",
+              "snowDensity",
+              "snowTrail",
+              "snowSpeed"
+            ]
+          },
+          {
+            "value": "audio-visualizer",
+            "label": "Audio visualizer",
+            "settings": [
+              "audioStyle",
+              "audioScrollScale",
+              "audioPulseSource",
+              "audioPulseShape",
+              "audioPulseColors",
+              "audioPulseColor",
+              "audioRippleOrigin",
+              "audioRippleTrigger",
+              "audioRippleSpeed",
+              "audioRippleWidth",
+              "audioRippleColors",
+              "audioRippleColor",
+              "audioBeatSensitivity",
+              "audioScale",
+              "audioLowColor",
+              "audioMidColor",
+              "audioHighColor",
+              "audioIdleColor",
+              "audioIdleBrightness",
+              "audioDecay"
+            ]
+          }
+        ],
+        "note": "Moving effects start from the whole keyboard's settings; change them here to give these keys their own."
+      },
+      {
+        "group": "Reactive",
+        "part": "reactive",
+        "field": "mode",
+        "previewArgs": "--layer reactive",
+        "press": "--press",
+        "options": [
+          {
+            "value": "off",
+            "label": "Off",
+            "description": "These keys never light up when pressed."
+          },
+          {
+            "value": "keypress",
+            "label": "Keypress",
+            "description": "Light up while held, then fade back.",
+            "sub": {
+              "field": "style",
+              "label": "Pressed key shows",
+              "default": "color",
+              "options": [
+                {
+                  "value": "color",
+                  "label": "A color",
+                  "color": true
+                },
+                {
+                  "value": "spectrum",
+                  "label": "Spectrum",
+                  "description": "Cycles through Spectrum's colours: the rainbow, or your own if Spectrum is set to Custom.",
+                  "aliases": [
+                    "rainbow",
+                    "palette",
+                    "pink-green"
+                  ]
+                }
+              ]
+            },
+            "extra": {
+              "field": "fadeMs",
+              "label": "Fade time",
+              "min": 50,
+              "max": 5000,
+              "step": 50,
+              "unit": "ms",
+              "follows": "reactiveFadeMs"
+            }
+          }
+        ],
+        "note": "How Spectrum keys start their cycle is set for the whole keyboard."
+      },
+      {
+        "group": "Idle",
+        "part": "idle",
+        "field": "effect",
+        "previewArgs": "--layer idle",
+        "options": [
+          {
+            "value": "off",
+            "label": "Off"
+          },
+          {
+            "value": "solid",
+            "label": "Solid color",
+            "color": true
+          },
+          {
+            "value": "spectrum",
+            "label": "Spectrum",
+            "aliases": [
+              "rainbow",
+              "pink-green"
+            ],
+            "settings": [
+              "spectrumColors",
+              "spectrumCount",
+              "spectrumColor1",
+              "spectrumColor2",
+              "spectrumColor3",
+              "spectrumColor4",
+              "spectrumColor5",
+              "spectrumColor6",
+              "spectrumBlend",
+              "spectrumHold",
+              "spectrumDirection",
+              "spectrumSize",
+              "spectrumSpeed"
+            ]
+          },
+          {
+            "value": "color-fusion",
+            "label": "Color Fusion",
+            "aliases": [
+              "fusion",
+              "fusion-flow"
+            ],
+            "settings": [
+              "fusionMotion",
+              "fusionTopColor",
+              "fusionBottomColor",
+              "fusionSweepColor",
+              "fusionLeadColor",
+              "fusionSweepWidth",
+              "fusionLeadWidth",
+              "fusionSweepSlant",
+              "fusionSpeed"
+            ]
+          },
+          {
+            "value": "rainbow-split",
+            "label": "Rainbow split",
+            "settings": [
+              "splitColors",
+              "splitColor",
+              "splitDirection",
+              "splitWidth",
+              "splitTrail",
+              "splitBackground",
+              "splitSpeed"
+            ]
+          },
+          {
+            "value": "snowfall",
+            "label": "Snowfall",
+            "settings": [
+              "snowColor",
+              "snowBackground",
+              "snowDensity",
+              "snowTrail",
+              "snowSpeed"
+            ]
+          },
+          {
+            "value": "audio-visualizer",
+            "label": "Audio visualizer",
+            "settings": [
+              "audioStyle",
+              "audioScrollScale",
+              "audioPulseSource",
+              "audioPulseShape",
+              "audioPulseColors",
+              "audioPulseColor",
+              "audioRippleOrigin",
+              "audioRippleTrigger",
+              "audioRippleSpeed",
+              "audioRippleWidth",
+              "audioRippleColors",
+              "audioRippleColor",
+              "audioBeatSensitivity",
+              "audioScale",
+              "audioLowColor",
+              "audioMidColor",
+              "audioHighColor",
+              "audioIdleColor",
+              "audioIdleBrightness",
+              "audioDecay"
+            ]
+          }
+        ],
+        "note": "Moving effects start from the whole keyboard's settings; change them here to give these keys their own."
+      },
+      {
+        "group": "Sleep",
+        "part": "sleep",
+        "field": "brightness",
+        "previewArgs": "--layer sleep",
+        "options": [
+          {
+            "label": "Own brightness",
+            "number": {
+              "min": 0,
+              "max": 100,
+              "default": 0,
+              "unit": "%"
+            },
+            "description": "How bright these keys stay while the monitor is off."
+          }
+        ]
+      }
+    ]
+  },
+  "x-profiles": {
+    "key": "profiles",
+    "activeKey": "profile",
+    "keys": [
+      "effect",
+      "fusionMotion",
+      "fusionTopColor",
+      "fusionBottomColor",
+      "fusionSweepColor",
+      "fusionLeadColor",
+      "fusionSweepWidth",
+      "fusionLeadWidth",
+      "fusionSweepSlant",
+      "spectrumColors",
+      "spectrumCount",
+      "spectrumColor1",
+      "spectrumColor2",
+      "spectrumColor3",
+      "spectrumColor4",
+      "spectrumColor5",
+      "spectrumColor6",
+      "spectrumBlend",
+      "spectrumHold",
+      "spectrumDirection",
+      "spectrumSize",
+      "spectrumSpeed",
+      "fusionSpeed",
+      "splitColors",
+      "splitColor",
+      "splitDirection",
+      "splitWidth",
+      "splitTrail",
+      "splitBackground",
+      "splitSpeed",
+      "snowColor",
+      "snowBackground",
+      "snowDensity",
+      "snowTrail",
+      "snowSpeed",
+      "audioStyle",
+      "audioSource",
+      "audioLowColor",
+      "audioMidColor",
+      "audioHighColor",
+      "audioIdleColor",
+      "audioIdleBrightness",
+      "audioScale",
+      "audioDecay",
+      "audioScrollScale",
+      "audioPulseSource",
+      "audioPulseShape",
+      "audioPulseColors",
+      "audioPulseColor",
+      "audioRippleOrigin",
+      "audioRippleTrigger",
+      "audioRippleSpeed",
+      "audioRippleWidth",
+      "audioRippleColors",
+      "audioRippleColor",
+      "audioBeatSensitivity",
+      "color",
+      "customColor",
+      "keyEffects"
+    ]
+  }
+}

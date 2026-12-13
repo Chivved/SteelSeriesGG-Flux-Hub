@@ -1,0 +1,81 @@
+{
+  // Ambient settings. Full reference: README.md.
+  // The live copy is the config.json next to Ambient.exe; changes there apply within a second.
+  // Leave a setting out to use its default.
+
+  // ---- Which source to show ----
+  // When several sources are playing at once, show Spotify first.
+  "preferSpotify": true,
+  // The screen never hands back to GG. A paused track shows for this many seconds, then the
+  // idle clock takes over until it plays again. No player open = idle clock straight away.
+  "idleAfterPauseSeconds": 15,
+
+  // ---- What the screen shows ----
+  // Animations: "cube", "starfield", "tunnel", "wave", "plasma", "dots", or "cycle" (rotates through those).
+  // Audio visualizers (react to whatever your PC is playing; not part of "cycle"): "spectrum", "hifi", "descent" (a 3D wormhole flight), "terrain" (a 3D valley flight).
+  // While music plays: "info" (title/artist/time), "clock" or an animation.
+  "playingScreen": "info",
+  // With an animation while playing: show the track info for this many seconds on each new song first (0 = never).
+  "infoOnTrackChangeSeconds": 0,
+  // When idle: "clock" or an animation.
+  "idleScreen": "clock",
+  // How long each animation runs when set to "cycle".
+  "animationCycleSeconds": 15,
+  // Small AM/PM next to the idle clock (only when Windows uses a 12-hour clock).
+  "showAmPm": true,
+
+  // ---- Title ----
+  // false = title stays still and is cut off with "…" when too long.
+  "scrollTitle": true,
+  "titleSize": 11,
+  "titleBold": true,
+
+  // ---- Artist / channel line ----
+  "showArtist": true,
+  // Cut the artist to this many characters (0 = just fit whatever space is left beside the time).
+  "artistMaxChars": 0,
+  // true = scroll long artist names instead of cutting them off.
+  "scrollArtist": false,
+  "detailSize": 9,
+
+  // ---- Time (right of the artist) ----
+  // "elapsed" (1:23), "remaining" (-2:10), "elapsed/total" (1:23/3:45), "clock" (18:59) or "none".
+  "timeDisplay": "elapsed/total",
+  // Flash the time while paused, like an old car stereo.
+  "blinkWhenPaused": true,
+
+  "showProgressBar": true,
+
+  // ---- Motion ----
+  // "slide" = new tracks slide in from the right, "none" = just appear.
+  "transition": "slide",
+  // Scroll speed in pixels per second.
+  "scrollSpeed": 30,
+  // How long scrolling text rests at the start before (re)scrolling, in milliseconds.
+  "scrollHoldMs": 2000,
+  // Screen updates per second while something is moving.
+  "fps": 20,
+
+  // Any installed Windows font. Small pixel-friendly fonts look best: Tahoma, Verdana, Segoe UI, Consolas.
+  "font": "Tahoma",
+
+  // ---- Volume ----
+  // Turning the volume wheel (or any Windows volume/mute change) briefly shows a car-stereo style volume readout.
+  "showVolume": true,
+  // How long it stays after the last change, in milliseconds.
+  "volumeDisplayMs": 1500,
+
+  // ---- Keys ----
+  // Hotkeys F13-F24. screen: "playing" or "idle". action: "next" / "previous" step that screen within its
+  // type (playingCategory / idleCategory below); "next category" / "previous category" switch the type
+  // (aio = every screen, utility = track info and clock, animated, visualizer) and briefly show its name.
+  // Most keyboards don't have F13-F24: in SteelSeries GG, bind SteelSeries key + any keys to send them.
+  "keybinds": [
+    { "key": "F13", "screen": "playing", "action": "next" },
+    { "key": "F14", "screen": "playing", "action": "previous" },
+    { "key": "F15", "screen": "playing", "action": "next category" },
+    { "key": "F16", "screen": "playing", "action": "previous category" }
+  ],
+  "playingCategory": "aio",
+  "idleCategory": "aio"
+}

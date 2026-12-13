@@ -1,0 +1,1164 @@
+<Window x:Class="Flux.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Flux"
+        Title="Flux" Width="470" Height="780" MinWidth="400" MinHeight="540"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI" FontSize="13"
+        WindowStartupLocation="CenterScreen" Icon="Assets/Flux.ico"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- controls for app settings, chosen by SettingVM.Kind -->
+        <DataTemplate x:Key="ToggleControl">
+            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding BoolValue}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="ChoiceControl">
+            <ComboBox Width="160" ItemsSource="{Binding Options}" SelectedItem="{Binding StringValue}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding Converter={StaticResource Cap}}"/></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </DataTemplate>
+        <!-- "x-categories": pick the kind first, then an option of that kind, so long lists stay short -->
+        <DataTemplate x:Key="CategoryChoiceControl">
+            <StackPanel Orientation="Horizontal">
+                <ComboBox Width="112" ItemsSource="{Binding CategoryNames}" SelectedItem="{Binding Category}" AutomationProperties.Name="Type"/>
+                <ComboBox Width="130" Margin="8,0,0,0" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding StringValue}"
+                          AutomationProperties.Name="{Binding Label}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource Cap}}"/></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="SliderControl">
+            <StackPanel Orientation="Horizontal">
+                <Slider Width="130" VerticalAlignment="Center"
+                        Minimum="{Binding Min}" Maximum="{Binding Max}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                        TickFrequency="{Binding Step}" IsSnapToTickEnabled="{Binding IsInteger}" Value="{Binding NumberValue}"/>
+                <TextBox Width="64" Margin="10,0,0,0" TextAlignment="Center" Text="{Binding NumberText, UpdateSourceTrigger=LostFocus}"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="NumberControl">
+            <Border Background="{StaticResource Field}" BorderBrush="{StaticResource FieldBorder}" BorderThickness="1" CornerRadius="8" Height="34" Padding="2">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource StepButton}" Content="&#xE738;" Command="{Binding DecrementCommand}" ToolTip="Less"/>
+                    <TextBox Width="62" Height="28" Background="Transparent" BorderThickness="0" Padding="2,0" TextAlignment="Center"
+                             Text="{Binding NumberText, UpdateSourceTrigger=LostFocus}"/>
+                    <Button Style="{StaticResource StepButton}" Content="&#xE710;" Command="{Binding IncrementCommand}" ToolTip="More"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="TextControl">
+            <TextBox Width="170" Text="{Binding StringValue, UpdateSourceTrigger=PropertyChanged}"/>
+        </DataTemplate>
+        <DataTemplate x:Key="FontControl">
+            <ComboBox Width="170" IsEditable="True" ItemsSource="{x:Static local:SettingVM.FontNames}"
+                      Text="{Binding StringValue, UpdateSourceTrigger=PropertyChanged}"/>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ColorControl">
+            <local:ColorPicker Hex="{Binding StringValue, Mode=TwoWay}"/>
+        </DataTemplate>
+
+        <!-- "x-action": "reset": puts the settings in "x-keys" back to their defaults -->
+        <DataTemplate x:Key="ResetControl">
+            <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Command="{Binding ResetCommand}"
+                    ToolTip="Put these colors back to the effect's defaults">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7A7;" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Reset"/>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+        <local:SubIndent x:Key="SubIndent"/>
+
+        <local:SettingControlSelector x:Key="ControlSelector"
+            Toggle="{StaticResource ToggleControl}" Choice="{StaticResource ChoiceControl}" CategoryChoice="{StaticResource CategoryChoiceControl}" Slider="{StaticResource SliderControl}"
+            Number="{StaticResource NumberControl}" Text="{StaticResource TextControl}" Font="{StaticResource FontControl}"
+            Color="{StaticResource ColorControl}" Reset="{StaticResource ResetControl}"/>
+
+        <DataTemplate x:Key="SettingRow" DataType="{x:Type local:SettingVM}">
+            <StackPanel Visibility="{Binding IsVisible, Converter={StaticResource Vis}}">
+                <Border x:Name="Div" Style="{StaticResource Divider}" Visibility="{Binding ShowDivider, Converter={StaticResource Vis}}"/>
+                <HeaderedContentControl Style="{StaticResource Row}" Header="{Binding Label}" Tag="{Binding DescriptionText}"
+                                        Margin="{Binding IsSub, Converter={StaticResource SubIndent}}"
+                                        Visibility="{Binding IsSingle, Converter={StaticResource Vis}}">
+                    <ContentControl Content="{Binding}" ContentTemplateSelector="{StaticResource ControlSelector}" Focusable="False"/>
+                </HeaderedContentControl>
+                <!-- list settings (e.g. keybinds): full width, one row of dropdowns per item -->
+                <StackPanel Margin="16,13" Visibility="{Binding IsList, Converter={StaticResource Vis}}">
+                    <TextBlock Text="{Binding Label}" FontSize="14" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <Grid Margin="0,12,0,4" Visibility="{Binding HasRows, Converter={StaticResource Vis}}">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+                        <ItemsControl ItemsSource="{Binding Fields}" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Label}" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="2,0,6,0"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+                                    <ItemsControl ItemsSource="{Binding Cells}" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <ComboBox Margin="0,0,6,0" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}"
+                                                          AutomationProperties.Name="{Binding Def.Label}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource Cap}}"/></DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Width="34" Height="34" Content="&#xE74D;"
+                                            Command="{Binding RemoveCommand}" ToolTip="Remove" AutomationProperties.Name="Remove"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="None yet." FontSize="12" Foreground="{StaticResource TextDim}" Margin="0,10,0,0"
+                               Visibility="{Binding NoRows, Converter={StaticResource Vis}}"/>
+                    <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,7"
+                            Command="{Binding AddCommand}" AutomationProperties.Name="{Binding AddLabel}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE710;" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding AddLabel}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- layer tabs on an app's settings page (schema "x-layout": "tabs") -->
+        <Style x:Key="LayerTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="9" Height="36" Margin="2,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="icon" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="14" Margin="0,1,8,0"
+                                           VerticalAlignment="Center" Visibility="{Binding HasIcon, Converter={StaticResource Vis}}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource SurfaceHover}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter TargetName="icon" Property="Foreground" Value="{StaticResource AccentHover}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== key editor (schema "x-keyboard", maximized window) ===== -->
+        <!-- a toolbar toggle (Multi-select): a secondary button that stays lit while on -->
+        <Style x:Key="ToolToggle" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Background" Value="{StaticResource Field}"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"
+                                BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource FieldHover}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- an effect choice for the selected keys: a full-width row with a round tick -->
+        <Style x:Key="OptionRow" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,9" Margin="0,1">
+                            <DockPanel>
+                                <Grid Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <Ellipse x:Name="ring" Stroke="{StaticResource TextDim}" StrokeThickness="1.5"/>
+                                    <Ellipse x:Name="dot" Width="8" Height="8" Fill="White" Visibility="Collapsed"/>
+                                </Grid>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SurfaceHover}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter TargetName="ring" Property="Fill" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="ring" Property="Stroke" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- the preset "..." menu -->
+        <Style x:Key="EditorMenu" TargetType="ContextMenu">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="#22222B" BorderBrush="#383845" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="170">
+                            <StackPanel IsItemsHost="True"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="EditorMenuItem" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7">
+                            <ContentPresenter ContentSource="Header"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource FieldHover}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- the preset box (normal page and editor): your saved presets; "Not saved as a preset" / "No presets yet" in italics -->
+        <Style x:Key="PresetItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <Setter Property="IsEnabled" Value="{Binding IsSelectable}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUnsaved}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="PresetItemTemplate">
+            <Grid>
+                <TextBlock Text="{Binding Display}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsUnsaved}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                                    <Setter Property="FontStyle" Value="Italic"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DataTemplate>
+        <ContextMenu x:Key="PresetMenu" x:Shared="False" Style="{StaticResource EditorMenu}">
+            <MenuItem Style="{StaticResource EditorMenuItem}" Header="Save as new…" Click="PresetSaveNew_Click"/>
+            <MenuItem Style="{StaticResource EditorMenuItem}" Header="Rename…" Tag="custom" Click="PresetRename_Click"/>
+            <MenuItem Style="{StaticResource EditorMenuItem}" Header="Delete…" Tag="custom" Click="PresetDelete_Click"/>
+            <Separator Margin="8,4"/>
+            <MenuItem Style="{StaticResource EditorMenuItem}" Header="Share preset…" Tag="custom" Click="PresetShare_Click"/>
+            <MenuItem Style="{StaticResource EditorMenuItem}" Header="Import preset…" Click="PresetImport_Click"/>
+        </ContextMenu>
+
+        <!-- app tile: icon.png if the app ships one, else initials on a gradient -->
+        <DataTemplate x:Key="AppTile" DataType="{x:Type local:HubApp}">
+            <Grid>
+                <Border CornerRadius="12" Background="{Binding TileBrush}">
+                    <Viewbox Margin="10"><TextBlock Text="{Binding Initials}" FontWeight="SemiBold" Foreground="White"/></Viewbox>
+                </Border>
+                <Border CornerRadius="12" Visibility="{Binding IconImage, Converter={StaticResource NotNullVis}}">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding IconImage}" Stretch="UniformToFill"/>
+                    </Border.Background>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+
+        <!-- ===== Title bar ===== -->
+        <Grid Grid.Row="0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                <Image Source="{StaticResource LogoImage}" Width="16" Height="16"/>
+                <TextBlock Text="Flux" Margin="10,0,0,0" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <!-- pin: keep the window above other windows (glyph/colour set in code) -->
+                <Button x:Name="PinButton" Style="{StaticResource CaptionButton}" Content="&#xE718;" FontSize="13" Click="Pin_Click"
+                        ToolTip="Keep on top" AutomationProperties.Name="Keep on top"/>
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimize"/>
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximize"/>
+                <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Close"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ClipToBounds="True">
+
+            <!-- ===================== HOME ===================== -->
+            <Grid x:Name="HomePage">
+                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Margin="24,10,24,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <Image Source="{StaticResource LogoImage}" Width="64" Height="64"/>
+                    <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Flux" FontSize="28" FontWeight="SemiBold"/>
+                        <TextBlock Text="Your keyboard's screen and lights, in one place." Foreground="{StaticResource TextMuted}" FontSize="13.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="1" Margin="24,0,24,16" Background="{StaticResource Surface}" CornerRadius="24" Padding="4">
+                    <UniformGrid Columns="2">
+                        <RadioButton x:Name="AppsTab" Style="{StaticResource TabButton}" GroupName="Tabs" Tag="&#xF0E2;" Content="Apps" IsChecked="True" Checked="Tab_Checked"/>
+                        <RadioButton x:Name="SettingsTab" Style="{StaticResource TabButton}" GroupName="Tabs" Tag="&#xE713;" Content="Settings" Checked="Tab_Checked"/>
+                    </UniformGrid>
+                </Border>
+
+                <!-- Apps list -->
+                <ScrollViewer x:Name="AppsView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="24,0,24,10">
+                    <StackPanel>
+                        <!-- How GG has to be set up for these apps to work. -->
+                        <Border Background="#1C1A2A" CornerRadius="12" Padding="14,12" Margin="0,0,0,12">
+                            <DockPanel>
+                                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource AccentHover}" FontSize="14" Margin="0,1,12,0" VerticalAlignment="Top"/>
+                                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12">
+                                    In SteelSeries GG, keep every one of these apps enabled (GG's Engine › Apps list), or GG won't show what they send.
+                                    Turn off GG's own screen apps there (like NowPlaying), or they'll compete with yours for the OLED.
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:HubApp}">
+                                    <!-- The switch is a sibling laid over the card, not inside it: a click on it must
+                                         never reach the card's Click (which opens the settings page). -->
+                                    <Grid Margin="0,0,0,10">
+                                    <Button Style="{StaticResource CardButton}" AutomationProperties.Name="{Binding DisplayName}" Click="AppCard_Click" ToolTip="Open settings">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ContentControl Width="52" Height="52" Content="{Binding}" ContentTemplate="{StaticResource AppTile}" Focusable="False" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource Vis}}"
+                                                           Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                <DockPanel Margin="0,5,0,0">
+                                                    <Ellipse Width="7" Height="7" Style="{StaticResource StatusDot}" VerticalAlignment="Center" Margin="1,1,0,0"/>
+                                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource StatusText}" FontSize="12" Margin="7,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Width="44"/> <!-- room for the switch overlay -->
+                                            <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                       Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="14,0,2,0"/>
+                                        </Grid>
+                                    </Button>
+                                    <!-- 15 = card border+padding, 28 = chevron + its margin -->
+                                    <ToggleButton Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,43,0"
+                                                  IsChecked="{Binding IsOn, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" ToolTip="Turn on / off"
+                                                  AutomationProperties.Name="{Binding DisplayName, StringFormat='Turn {0} on or off'}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Style="{StaticResource Panel}" Padding="20" Visibility="{Binding HasApps, Converter={StaticResource NotVis}}">
+                            <StackPanel>
+                                <TextBlock Text="No apps found" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,0">
+                                    Flux looks for <Run Text="&lt;folder&gt;\*\app\*.exe" FontFamily="Consolas"/> in
+                                    <Run Text="{Binding Options.AppsFolder, Mode=OneWay}"/>. Publish an app, or change the folder under Settings.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- More apps: apps in the latest release that aren't installed (new ones are added automatically) -->
+                        <DockPanel Margin="4,14,0,8">
+                            <Button Style="{StaticResource LinkButton}" DockPanel.Dock="Right" Click="CheckApps_Click" FontSize="12.5" VerticalAlignment="Bottom"
+                                    ToolTip="Look in the latest release for apps you don't have">
+                                <TextBlock Text="Check for apps"/>
+                            </Button>
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="More apps"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding MoreAppsNote}" Visibility="{Binding HasMoreAppsNote, Converter={StaticResource Vis}}"
+                                   Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap" Margin="4,0,0,8"/>
+                        <ItemsControl ItemsSource="{Binding Available}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:AvailableApp}">
+                                    <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,0,0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Padding="16,8" VerticalAlignment="Center"
+                                                    Command="{Binding InstallCommand}" Content="Install" Margin="12,0,0,0"
+                                                    AutomationProperties.Name="{Binding Title, StringFormat='Install {0}'}"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource Vis}}"
+                                                           Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,0">
+                                                    <Run Text="{Binding VersionText, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding Status, Mode=OneWay}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Hub settings -->
+                <ScrollViewer x:Name="HubSettingsView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="24,0,24,10" Visibility="Collapsed">
+                    <StackPanel DataContext="{Binding Options}">
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Startup" Margin="4,2,0,8"/>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Start with Windows" Tag="Launch Flux when you sign in.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}"/>
+                                </HeaderedContentControl>
+                                <Border Style="{StaticResource Divider}"/>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Start hidden in the tray" Tag="When Windows starts Flux, keep this window closed.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding StartMinimized}"/>
+                                </HeaderedContentControl>
+                                <Border Style="{StaticResource Divider}"/>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Turn on my apps" Tag="When Flux starts, start the apps you left on.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding StartEnabledApps}"/>
+                                </HeaderedContentControl>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Window"/>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Close to tray" Tag="The close button hides Flux in the tray. Exit from the tray menu.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding CloseToTray}"/>
+                                </HeaderedContentControl>
+                                <Border Style="{StaticResource Divider}"/>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Minimize to tray" Tag="Minimizing hides Flux from the taskbar.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding MinimizeToTray}"/>
+                                </HeaderedContentControl>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Apps"/>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Restart apps that crash" Tag="If an app you turned on stops unexpectedly, start it again (up to 3 times in 10 minutes).">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding RestartCrashedApps}"/>
+                                </HeaderedContentControl>
+                                <Border Style="{StaticResource Divider}"/>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="Apply changes automatically" Tag="App settings save as you change them, no Apply button. Steppers and sliders wait for a short pause first.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding AutoApplySettings}"/>
+                                </HeaderedContentControl>
+                                <Border Style="{StaticResource Divider}"/>
+                                <HeaderedContentControl Style="{StaticResource Row}" Header="One screen app at a time" Tag="Turning an app on turns off the others that use the same thing (the OLED, or the lighting), so they don't fight over it. A lighting app runs alongside a screen app.">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OneScreenAppAtATime}"/>
+                                </HeaderedContentControl>
+                                <Border Style="{StaticResource Divider}"/>
+                                <StackPanel Margin="16,13">
+                                    <TextBlock Text="Apps folder" FontSize="14"/>
+                                    <TextBlock Text="{Binding AppsFolder}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Click="ChangeFolder_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE8DA;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Change…" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="8,0,0,0" Click="OpenAppsFolder_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Open" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="8,0,0,0" Click="ResetFolder_Click"
+                                                Visibility="{Binding IsCustomFolder, Converter={StaticResource Vis}}" Content="Use default"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Uninstall"/>
+                        <Border Style="{StaticResource Panel}">
+                            <Grid Margin="16,12">
+                                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,200,0"
+                                           Text="Deletes Flux and every app in its apps folder, with all their settings and presets. This can't be undone."/>
+                                <Button Style="{StaticResource DangerButton}" Padding="14,8" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Uninstall_Click"
+                                        ToolTip="Delete Flux and all its apps from this PC">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Uninstall Flux" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="About"/>
+                        <Border Style="{StaticResource Panel}">
+                            <Grid Margin="16,12">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,250,0">
+                                    <TextBlock Text="{Binding Version}" FontSize="14"/>
+                                    <Button Style="{StaticResource LinkButton}" Content="Open Flux's log" Click="OpenHubLog_Click" HorizontalAlignment="Left" Margin="0,3,0,0" FontSize="12"/>
+                                    <TextBlock Text="{Binding UpdateStatus}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Visibility="{Binding HasUpdateStatus, Converter={StaticResource Vis}}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="14,8" Margin="0,0,8,0" Click="CheckFluxUpdate_Click"
+                                            IsEnabled="{Binding CanCheckForUpdates}"
+                                            ToolTip="Look for a newer Flux. If there is one, it's installed and Flux reopens where you were. Your apps keep running.">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Check for updates" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="14,8" Click="Exit_Click"
+                                            ToolTip="Closes Flux completely. Your apps keep running.">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Exit Flux" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- footer -->
+                <Border Grid.Row="3" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="24,14">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding AppCountText}" Margin="10,0,0,0" Foreground="{StaticResource TextMuted}" FontSize="13.5" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Right" Padding="20,10" Click="Reload_Click" ToolTip="Look for new apps and refresh their state">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Reload" Margin="9,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ===================== APP DETAIL (submenu) ===================== -->
+            <Grid x:Name="DetailPage" Visibility="Collapsed">
+                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Margin="20,6,24,14">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE72B;" Click="Back_Click" HorizontalAlignment="Left" ToolTip="Back (Esc)"/>
+                    <StackPanel Orientation="Horizontal" Margin="54,0,54,0" VerticalAlignment="Center">
+                        <ContentControl Width="28" Height="28" Content="{Binding App}" ContentTemplate="{StaticResource AppTile}" Focusable="False"/>
+                        <TextBlock Text="{Binding App.DisplayName}" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource DangerIconButton}" Content="&#xE74D;" Click="DeleteApp_Click" HorizontalAlignment="Right"
+                            IsEnabled="{Binding App.IsNotBusy}" ToolTip="Delete app…" AutomationProperties.Name="Delete app"/>
+                </Grid>
+
+                <ScrollViewer x:Name="DetailScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,0,24,16"
+                              Visibility="{Binding ShowNormal, Converter={StaticResource Vis}}">
+                    <StackPanel>
+                        <!-- hero -->
+                        <Border Style="{StaticResource Panel}" Padding="18" DataContext="{Binding App}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Width="76" Height="76" Content="{Binding}" ContentTemplate="{StaticResource AppTile}" Focusable="False" VerticalAlignment="Top"/>
+                                    <StackPanel Grid.Column="1" Margin="16,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource Vis}}"
+                                                   Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left" Margin="0,10,0,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Style="{StaticResource StatusDot}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding StateLabel}" Style="{StaticResource StatusPillText}" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="0,4,0,0"
+                                                  IsChecked="{Binding IsOn, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" ToolTip="Turn on / off"/>
+                                </Grid>
+
+                                <!-- the app's version (from its exe), then its live status from status.json -->
+                                <Grid Margin="0,16,0,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Version" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Version, TargetNullValue=unknown}" Foreground="{StaticResource TextMuted}" FontSize="12"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding StatusFields}" Margin="0" Focusable="False"
+                                              Visibility="{Binding HasStatusFields, Converter={StaticResource Vis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="110"/>
+                                                    <ColumnDefinition/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{StaticResource TextMuted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid Margin="0,3,0,0" Visibility="{Binding HasLastError, Converter={StaticResource Vis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Last error" Foreground="{StaticResource TextDim}" FontSize="12"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding LastError}" Foreground="#E0848D" FontSize="12" TextWrapping="Wrap"/>
+                                </Grid>
+
+                                <WrapPanel Margin="0,16,0,0">
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,0" Click="Restart_Click" IsEnabled="{Binding IsRunning}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Restart" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,0" Click="OpenAppFolder_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Folder" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,0" Click="OpenAppLog_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE9F9;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Log" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="0,0,8,0" Click="OpenAppConfig_Click" ToolTip="Open config.json in a text editor">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE943;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="config.json" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <!-- apps that come with Flux only -->
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Click="CheckAppUpdate_Click" IsEnabled="{Binding IsNotBusy}"
+                                            Visibility="{Binding IsOfficial, Converter={StaticResource Vis}}"
+                                            ToolTip="Look for a newer version. If there is one, it's installed and the app comes straight back up. Your settings are kept.">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Check for updates" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding UpdateStatus}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="2,10,0,0"
+                                           Visibility="{Binding HasUpdateStatus, Converter={StaticResource Vis}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- settings from config.schema.json -->
+                        <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="2,24,0,0"/>
+                        <!-- an app with a key editor ("x-keyboard"): this page is the whole keyboard; maximized, Flux is the per-key editor -->
+                        <Border Background="#1C1A2A" CornerRadius="12" Padding="14,11" Margin="0,14,0,0"
+                                Visibility="{Binding ShowKeyboardHint, Converter={StaticResource Vis}}">
+                            <DockPanel>
+                                <TextBlock Text="&#xE740;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource AccentHover}" FontSize="14"
+                                           Margin="0,2,12,0" VerticalAlignment="Top"/>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Maximize" Click="Maximize_Click"
+                                        VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" AutomationProperties.Name="Maximize to edit keys"/>
+                                <TextBlock x:Name="KeyboardHint" TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" LineHeight="17"
+                                           Text="This page sets up the whole keyboard. To give single keys their own effect, reactivity, idle or sleep behaviour, maximize Flux: full screen is the per-key editor."/>
+                            </DockPanel>
+                        </Border>
+                        <!-- presets: the same box as in the editor -->
+                        <Grid Margin="0,12,0,0" Visibility="{Binding Editor.HasProfiles, Converter={StaticResource Vis}, FallbackValue=Collapsed}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Preset" VerticalAlignment="Center" Margin="4,0,14,0" Foreground="{StaticResource TextMuted}"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Editor.Presets}" SelectedItem="{Binding Editor.SelectedPreset, Mode=TwoWay}"
+                                      ItemContainerStyle="{StaticResource PresetItemStyle}" ItemTemplate="{StaticResource PresetItemTemplate}"
+                                      IsEnabled="{Binding Editor.HasPresets}" ToolTip="{Binding Editor.PresetsTip}" ToolTipService.ShowOnDisabled="True"
+                                      AutomationProperties.Name="Preset" MaxDropDownHeight="420"/>
+                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Width="34" Height="34" Margin="8,0,0,0"
+                                    Content="&#xE712;" Click="PresetMenu_Click" ToolTip="Preset options" AutomationProperties.Name="Preset options"
+                                    ContextMenu="{StaticResource PresetMenu}"/>
+                        </Grid>
+                        <Border Style="{StaticResource Panel}" Padding="4" Margin="0,14,0,0" Visibility="{Binding UseTabs, Converter={StaticResource Vis}}">
+                            <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <RadioButton Style="{StaticResource LayerTab}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                     ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Visibility="{Binding IsShown, Converter={StaticResource Vis}}">
+                                        <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding Name}" Margin="4,16,0,8"
+                                                   Visibility="{Binding ShowHeader, Converter={StaticResource Vis}}"/>
+                                        <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="4,12,4,10">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding HasDescription}" Value="True"/>
+                                                                <Condition Binding="{Binding ShowHeader}" Value="False"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <Border Style="{StaticResource Panel}">
+                                            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource SettingRow}" Focusable="False"/>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Style="{StaticResource Panel}" Padding="16" Margin="0,12,0,0" Visibility="{Binding NoSettings, Converter={StaticResource Vis}}">
+                            <TextBlock Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"
+                                       Text="This app has no config.schema.json, so there's nothing to set here."/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- unsaved custom layout: asked once before a whole-keyboard change; floats over the page so it is seen wherever you scrolled -->
+                <Border Grid.Row="1" Background="#2A2216" BorderBrush="#7A5A28" BorderThickness="1" CornerRadius="12" Padding="16,13" Margin="24,0,40,12" VerticalAlignment="Bottom" MaxWidth="520"
+                        Visibility="{Binding Editor.WarningOpen, Converter={StaticResource Vis}, FallbackValue=Collapsed}">
+                    <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.55" Color="Black"/></Border.Effect>
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" Foreground="#F0B050" FontSize="14" Margin="0,2,12,0" VerticalAlignment="Top"/>
+                            <TextBlock x:Name="UnsavedText" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center"
+                                       Text="{Binding Editor.WarningText}"/>
+                        </DockPanel>
+                        <TextBlock Text="Nothing is saved until you choose." FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="26,6,0,0"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Padding="12,6" Content="Cancel" Click="WarnCancel_Click"
+                                    ToolTip="Put the keyboard back as it was"/>
+                            <Button Style="{StaticResource SecondaryButton}" Padding="12,6" Margin="8,0,0,0" Content="Continue" Click="WarnContinue_Click"
+                                    ToolTip="Make the change. Keys with their own look switch to the whole keyboard's (their reactive, idle and sleep settings stay)."/>
+                            <Button Style="{StaticResource AccentButton}" Padding="12,6" Margin="8,0,0,0" Content="Save as preset…" Click="WarnSave_Click"
+                                    Visibility="{Binding Editor.WarningCanSave, Converter={StaticResource Vis}}"
+                                    ToolTip="Save the layout as it was first, then make the change"
+                                    AutomationProperties.Name="Save as preset"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== key editor: replaces the page above while the window is maximized. Single keys only. ===== -->
+                <Grid Grid.Row="1" Margin="24,0,24,14" Visibility="{Binding ShowEditor, Converter={StaticResource Vis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="320"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="380"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- left: preset, then the layer tabs: the tab picks what the selected keys' settings are for -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <StackPanel Visibility="{Binding Editor.HasProfiles, Converter={StaticResource Vis}}">
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="Preset" Margin="4,2,0,8"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox ItemsSource="{Binding Editor.Presets}" SelectedItem="{Binding Editor.SelectedPreset, Mode=TwoWay}"
+                                              ItemContainerStyle="{StaticResource PresetItemStyle}" ItemTemplate="{StaticResource PresetItemTemplate}"
+                                              IsEnabled="{Binding Editor.HasPresets}" ToolTip="{Binding Editor.PresetsTip}" ToolTipService.ShowOnDisabled="True"
+                                              AutomationProperties.Name="Preset" MaxDropDownHeight="420"/>
+                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Width="34" Height="34" Margin="8,0,0,0"
+                                            Content="&#xE712;" Click="PresetMenu_Click" ToolTip="Preset options" AutomationProperties.Name="Preset options"
+                                            ContextMenu="{StaticResource PresetMenu}"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="Editing" Margin="4,22,0,8"/>
+                            <Border Style="{StaticResource Panel}" Padding="4" Visibility="{Binding UseTabs, Converter={StaticResource Vis}}">
+                                <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <RadioButton Style="{StaticResource LayerTab}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,1"
+                                                         HorizontalContentAlignment="Left" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <TextBlock Margin="4,14,4,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextMuted}" LineHeight="18"
+                                       Text="Pick keys on the keyboard, then set what they do for the tab above. Keys you don't change follow the whole keyboard."/>
+                            <TextBlock Margin="4,10,4,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextDim}" LineHeight="18"
+                                       Text="Click a key to pick it. Ctrl+click, Multi-select or drag a box to pick several. Esc clears. Restore the window to change the whole keyboard."/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- centre: toolbar, keyboard, preview note -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,0,12">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Click="EditorReset_Click" AutomationProperties.Name="Undo changes"
+                                        IsEnabled="{Binding Editor.CanReset}" ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="Undo your changes since you opened the editor, or last loaded or saved a preset">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7A7;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Reset" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource AccentButton}" Padding="14,7" Margin="8,0,0,0" Click="EditorSave_Click" AutomationProperties.Name="Save preset"
+                                        Visibility="{Binding Editor.HasProfiles, Converter={StaticResource Vis}}" ToolTip="Save this layout as a preset">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Save" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <ToggleButton Style="{StaticResource ToolToggle}" IsChecked="{Binding Editor.MultiSelect}" AutomationProperties.Name="Multi-select"
+                                              ToolTip="Clicks add or remove keys, no Ctrl needed">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE762;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Multi-select" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </ToggleButton>
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="8,0,0,0" Command="{Binding Editor.SelectAllCommand}" Content="Select all"/>
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="8,0,0,0" Command="{Binding Editor.ClearSelectionCommand}"
+                                        Content="Clear selection" ToolTip="Esc"/>
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="8,0,0,0" Command="{Binding Editor.ReplayCommand}" AutomationProperties.Name="Replay"
+                                        ToolTip="Play the preview again from the start">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Replay" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <ToggleButton Style="{StaticResource ToolToggle}" Margin="8,0,0,0" IsChecked="{Binding Editor.Loop}" AutomationProperties.Name="Loop"
+                                              ToolTip="On: the preview plays over and over. Off: it plays twice and stops.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8EE;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Loop" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </ToggleButton>
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,7" Margin="8,0,0,0" Command="{Binding Editor.PasteAllCommand}"
+                                        ToolTip="{Binding Editor.PasteAllTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Paste to all selected">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE77F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Paste to selected" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="16">
+                            <local:KeyboardView x:Name="Keys" Editor="{Binding Editor}" AutomationProperties.Name="Keyboard"/>
+                        </Border>
+                        <TextBlock Grid.Row="2" Text="{Binding Editor.Note}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="4,10,0,0" TextWrapping="Wrap"/>
+                    </Grid>
+
+                    <!-- right: what the selected keys do on the tab being edited -->
+                    <Border Grid.Column="4" Style="{StaticResource Panel}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="18,16,18,8">
+                                <DockPanel>
+                                    <!-- copy one key's settings, paste them into the selected keys (this tab) -->
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource IconButton}" Width="32" Height="30" Content="&#xE8C8;" Command="{Binding Editor.CopyCommand}"
+                                                ToolTip="Copy this key's settings (every tab)" AutomationProperties.Name="Copy key settings"/>
+                                        <Button Style="{StaticResource IconButton}" Width="32" Height="30" Margin="4,0,0,0" Content="&#xE77F;" Command="{Binding Editor.PasteCommand}"
+                                                ToolTip="{Binding Editor.PasteTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Paste to this tab"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Editor.EditingTitle}" FontSize="16" FontWeight="SemiBold" AutomationProperties.Name="Editing title"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock Text="Click keys on the keyboard, or drag a box around them, to give them their own settings." FontSize="12"
+                                           Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Visibility="{Binding Editor.NoSelection, Converter={StaticResource Vis}}"/>
+                                <TextBlock Text="{Binding Editor.NoLayerText}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Visibility="{Binding Editor.NoLayer, Converter={StaticResource Vis}}"/>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="10,4,10,14" Visibility="{Binding Editor.PanelShown, Converter={StaticResource Vis}}">
+                                    <Border Background="#2A2216" CornerRadius="8" Padding="10,7" Margin="2,0,2,8"
+                                            Visibility="{Binding Editor.IsMixed, Converter={StaticResource Vis}}">
+                                        <TextBlock Text="{Binding Editor.MixedText}" FontSize="12" Foreground="#F0C070" TextWrapping="Wrap" AutomationProperties.Name="Mixed"/>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Editor.LayerOptions}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <RadioButton Style="{StaticResource OptionRow}" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                             AutomationProperties.Name="{Binding Label}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding Editor.CheckedDescription}" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"
+                                               Margin="12,6,8,0" Visibility="{Binding Editor.HasCheckedDescription, Converter={StaticResource Vis}}"/>
+
+                                    <!-- a second choice (e.g. what a pressed key shows) -->
+                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding Editor.ShowSub, Converter={StaticResource Vis}}">
+                                        <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding Editor.SubLabel}" Margin="12,0,0,6"/>
+                                        <TextBlock Text="Mixed: pick one to set them all." FontSize="12" Foreground="#F0C070" Margin="12,0,0,6"
+                                                   Visibility="{Binding Editor.SubMixed, Converter={StaticResource Vis}}"/>
+                                        <ItemsControl ItemsSource="{Binding Editor.SubOptions}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <RadioButton Style="{StaticResource OptionRow}" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                                 AutomationProperties.Name="{Binding Label}"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <DockPanel Margin="12,12,8,4" Visibility="{Binding Editor.ShowColor, Converter={StaticResource Vis}}">
+                                        <TextBlock Text="Color" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}"/>
+                                        <local:ColorPicker HorizontalAlignment="Right" Hex="{Binding Editor.SelectionColor, Mode=TwoWay}"/>
+                                    </DockPanel>
+
+                                    <!-- the effect's own settings for these keys (Spectrum, Color Fusion...), starting from the whole keyboard's -->
+                                    <StackPanel Margin="0,16,0,0" Visibility="{Binding Editor.ShowKeySettings, Converter={StaticResource Vis}}">
+                                        <DockPanel Margin="12,0,8,6">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Use keyboard's" FontSize="12" Click="KeySettingsKeyboard_Click"
+                                                    Visibility="{Binding Editor.KeyOwnSettings, Converter={StaticResource Vis}}" ToolTip="These keys go back to the whole keyboard's settings"/>
+                                            <TextBlock Style="{StaticResource SectionHeader}" Text="Effect settings" Margin="0"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Editor.KeySettingsNote}" FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="12,0,8,8"/>
+                                        <Border Background="{StaticResource Bg}" CornerRadius="10" Margin="2,0">
+                                            <ItemsControl ItemsSource="{Binding Editor.KeySettings}" ItemTemplate="{StaticResource SettingRow}" Focusable="False"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- the option's own number (e.g. Keypress: fade time); without one a key follows the whole keyboard -->
+                                    <StackPanel Margin="12,16,8,4" Visibility="{Binding Editor.ShowExtra, Converter={StaticResource Vis}}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Use keyboard's" FontSize="12" Margin="12,0,0,0"
+                                                    Click="ExtraKeyboard_Click" VerticalAlignment="Center"
+                                                    Visibility="{Binding Editor.ExtraOwn, Converter={StaticResource Vis}}"
+                                                    ToolTip="These keys go back to the whole keyboard's value"/>
+                                            <TextBlock Text="{Binding Editor.ExtraLabel}" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,6,0,0">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                                <TextBlock Text="{Binding Editor.ExtraValue}" MinWidth="38" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Editor.ExtraUnit}" VerticalAlignment="Center" Margin="3,0,0,0" Foreground="{StaticResource TextMuted}"/>
+                                            </StackPanel>
+                                            <Slider Minimum="{Binding Editor.ExtraMin}" Maximum="{Binding Editor.ExtraMax}" Value="{Binding Editor.ExtraValue, Mode=TwoWay}"
+                                                    IsSnapToTickEnabled="True" TickFrequency="{Binding Editor.ExtraStep}" SmallChange="{Binding Editor.ExtraStep}"
+                                                    LargeChange="500" VerticalAlignment="Center" AutomationProperties.Name="{Binding Editor.ExtraLabel}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Editor.ExtraNote}" FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+
+                                    <!-- a number (e.g. brightness while the monitor sleeps) -->
+                                    <DockPanel Margin="12,14,8,4" Visibility="{Binding Editor.ShowNumber, Converter={StaticResource Vis}}">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                            <TextBlock Text="{Binding Editor.NumberValue}" Width="30" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Editor.NumberUnit}" VerticalAlignment="Center" Margin="2,0,0,0" Foreground="{StaticResource TextMuted}"/>
+                                        </StackPanel>
+                                        <Slider Minimum="{Binding Editor.NumberMin}" Maximum="{Binding Editor.NumberMax}" Value="{Binding Editor.NumberValue, Mode=TwoWay}"
+                                                IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="10" VerticalAlignment="Center"
+                                                AutomationProperties.Name="Key brightness"/>
+                                    </DockPanel>
+
+                                    <TextBlock Margin="12,16,8,0" FontSize="12" Foreground="{StaticResource TextDim}" TextWrapping="Wrap" Text="{Binding Editor.LayerNote}"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Apply bar -->
+                <Border Grid.Row="2" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="24,12,24,16"
+                        Visibility="{Binding HasSettings, Converter={StaticResource Vis}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" Margin="2,0,0,10"
+                                   Visibility="{Binding HasMessage, Converter={StaticResource Vis}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource Good}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MessageIsError}" Value="True"><Setter Property="Foreground" Value="{StaticResource Bad}"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Button Padding="12,12" Click="ResetDefaults_Click" ToolTip="Put every setting back to its default"
+                                    Visibility="{Binding ShowNormal, Converter={StaticResource Vis}}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AutoApply}" Value="True"><Setter Property="Grid.ColumnSpan" Value="3"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Reset to Default" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource AccentButton}" Padding="12,12" Click="Apply_Click" IsEnabled="{Binding IsDirty}"
+                                    Visibility="{Binding ManualApply, Converter={StaticResource Vis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Apply Changes" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===================== Unsaved-changes prompt ===================== -->
+            <Grid x:Name="ConfirmOverlay" Background="#B0101014" Visibility="Collapsed">
+                <Border Style="{StaticResource Panel}" Background="#22222B" Padding="22" Margin="36,0" VerticalAlignment="Center" MaxWidth="380">
+                    <StackPanel>
+                        <TextBlock Text="Unsaved changes" FontSize="17" FontWeight="SemiBold"/>
+                        <TextBlock Text="You changed some settings but didn't apply them." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,18"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource SecondaryButton}" Content="Discard" Click="ConfirmDiscard_Click" Padding="8,9"/>
+                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="Keep editing" Click="ConfirmCancel_Click" Padding="8,9"/>
+                            <Button Grid.Column="4" Style="{StaticResource AccentButton}" Content="Apply" Click="ConfirmApply_Click" Padding="8,9"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===================== Delete prompt ===================== -->
+            <Grid x:Name="DeleteOverlay" Background="#B0101014" Visibility="Collapsed">
+                <Border Style="{StaticResource Panel}" Background="#22222B" Padding="26" Margin="32,0" VerticalAlignment="Center" MaxWidth="400">
+                    <StackPanel>
+                        <Border Width="48" Height="48" CornerRadius="24" Background="#3A2026" HorizontalAlignment="Left">
+                            <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="{StaticResource Bad}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock x:Name="DeleteTitle" FontSize="18" FontWeight="SemiBold" Margin="0,16,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="19">
+                            This removes every trace of it: it stops, SteelSeries GG forgets it, and its whole folder is
+                            deleted, source code, settings and logs included.
+                        </TextBlock>
+                        <TextBlock Text="This can't be undone." Foreground="{StaticResource Bad}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                        <Border Background="{StaticResource Field}" CornerRadius="8" Padding="10,8" Margin="0,14,0,22">
+                            <TextBlock x:Name="DeletePath" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="DeleteCancelButton" Style="{StaticResource SecondaryButton}" Content="Cancel" Click="DeleteCancel_Click" Padding="8,11"/>
+                            <Button Grid.Column="2" Style="{StaticResource DangerButton}" Click="ConfirmDelete_Click" Padding="8,11" AutomationProperties.Name="Delete">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Delete" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===================== Small prompt (key editor: preset name, confirmations) ===================== -->
+            <Grid x:Name="PromptOverlay" Background="#B0101014" Visibility="Collapsed">
+                <Border Style="{StaticResource Panel}" Background="#22222B" Padding="22" Margin="36,0" VerticalAlignment="Center" MaxWidth="400">
+                    <StackPanel>
+                        <TextBlock x:Name="PromptTitle" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="PromptText" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <TextBox x:Name="PromptBox" AutomationProperties.Name="Name" Margin="0,14,0,0" Height="34" MaxLength="40" VerticalContentAlignment="Center"/>
+                        <TextBlock x:Name="PromptError" Foreground="{StaticResource Bad}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+                        <Grid Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="PromptCancelButton" Style="{StaticResource SecondaryButton}" Content="Cancel" Click="PromptCancel_Click" Padding="8,10"/>
+                            <Button x:Name="PromptOkButton" Grid.Column="2" Style="{StaticResource AccentButton}" Content="OK" Click="PromptOk_Click" Padding="8,10"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

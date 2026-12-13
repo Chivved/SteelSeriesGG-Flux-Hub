@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ambient settings",
+  "description": "config.json next to Ambient.exe. Changes apply within ~1 s while running. Omitted keys use their default. Comments and trailing commas are allowed in the file. 'x-group' and 'x-order' are UI hints for launchers; 'x-layout': 'tabs' shows each group as a tab, described by 'x-groups'; 'x-show-when' shows a setting only while other settings have the listed values (a list of conditions = any one of them).",
+  "x-game": "AMBIENT_OLED",
+  "x-layout": "tabs",
+  "x-groups": {
+    "Screens": {
+      "icon": "",
+      "description": "What the screen shows while music plays, and when nothing is playing."
+    },
+    "Track info": {
+      "icon": "",
+      "description": "The track info screen: title, artist, time and progress."
+    },
+    "Text": {
+      "icon": "",
+      "description": "Font, sizes and scrolling for the track info screen."
+    },
+    "General": {
+      "icon": "",
+      "description": "Sources, motion and the volume readout."
+    },
+    "Hotkeys": {
+      "icon": "",
+      "description": "Keys that switch screens while you play."
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "playingScreen": {
+      "type": "string", "default": "info",
+      "enum": ["info", "clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"],
+      "title": "While playing", "x-group": "Screens", "x-order": 1,
+      "x-category-key": "playingCategory",
+      "x-categories": { "AIO": ["info", "clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"], "Utility": ["info", "clock"], "Animated": ["cube", "starfield", "tunnel", "wave", "plasma", "dots", "cycle"], "Visualizer": ["spectrum", "hifi", "descent", "terrain"] },
+      "description": "Pick a type, then a screen. The type is also what your next / previous hotkeys step through."
+    },
+    "playingCategory": {
+      "type": "string", "default": "aio", "enum": ["aio", "utility", "animated", "visualizer"],
+      "title": "Playing screen type", "x-group": "Screens", "x-order": 1.01, "x-hidden": true,
+      "description": "Set with the type box beside While playing, or a category hotkey."
+    },
+    "idleCategory": {
+      "type": "string", "default": "aio", "enum": ["aio", "utility", "animated", "visualizer"],
+      "title": "Idle screen type", "x-group": "Screens", "x-order": 3.01, "x-hidden": true,
+      "description": "Set with the type box beside When idle, or a category hotkey."
+    },
+    "infoOnTrackChangeSeconds": {
+      "type": "integer", "default": 0, "minimum": 0,
+      "title": "Show track info on new songs (s)", "x-group": "Screens", "x-order": 2, "x-sub": true,
+      "x-show-when": { "playingScreen": ["clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"] },
+      "description": "0 = never."
+    },
+    "idleScreen": {
+      "type": "string", "default": "clock",
+      "enum": ["clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"],
+      "title": "When idle", "x-group": "Screens", "x-order": 3,
+      "x-category-key": "idleCategory",
+      "x-categories": { "AIO": ["clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"], "Utility": ["clock"], "Animated": ["cube", "starfield", "tunnel", "wave", "plasma", "dots", "cycle"], "Visualizer": ["spectrum", "hifi", "descent", "terrain"] },
+      "description": "Shown when nothing is playing. The type is also what your hotkeys step through."
+    },
+    "idleAfterPauseSeconds": {
+      "type": "integer", "default": 15, "minimum": 0,
+      "title": "Go idle after pausing (s)", "x-group": "Screens", "x-order": 4, "x-sub": true,
+      "description": "How long a paused track stays on screen."
+    },
+    "animationCycleSeconds": {
+      "type": "integer", "default": 15, "minimum": 1,
+      "title": "Seconds per animation", "x-group": "Screens", "x-order": 5,
+      "x-show-when": [ { "playingScreen": ["cycle"] }, { "idleScreen": ["cycle"] } ],
+      "description": "When set to cycle."
+    },
+    "showAmPm": {
+      "type": "boolean", "default": true,
+      "title": "AM/PM on the clock", "x-group": "Screens", "x-order": 6,
+      "x-show-when": [ { "playingScreen": ["clock"] }, { "idleScreen": ["clock"] } ],
+      "description": "Only when Windows uses a 12-hour clock."
+    },
+
+    "showArtist": {
+      "type": "boolean", "default": true,
+      "title": "Artist line", "x-group": "Track info", "x-order": 10,
+      "description": "The artist or channel under the title."
+    },
+    "artistMaxChars": {
+      "type": "integer", "default": 0, "minimum": 0,
+      "title": "Max artist length", "x-group": "Track info", "x-order": 11, "x-sub": true,
+      "x-show-when": { "showArtist": [true] },
+      "description": "Characters. 0 = fit the space left of the time."
+    },
+    "scrollArtist": {
+      "type": "boolean", "default": false,
+      "title": "Scroll long artists", "x-group": "Track info", "x-order": 12, "x-sub": true,
+      "x-show-when": { "showArtist": [true] },
+      "description": "Off = cut them short."
+    },
+    "timeDisplay": {
+      "type": "string", "default": "elapsed/total",
+      "enum": ["elapsed", "remaining", "elapsed/total", "clock", "none"],
+      "title": "Time", "x-group": "Track info", "x-order": 13,
+      "description": "Shown to the right of the artist."
+    },
+    "blinkWhenPaused": {
+      "type": "boolean", "default": true,
+      "title": "Blink when paused", "x-group": "Track info", "x-order": 14, "x-sub": true,
+      "x-show-when": { "timeDisplay": ["elapsed", "remaining", "elapsed/total", "clock"] },
+      "description": ""
+    },
+    "showProgressBar": {
+      "type": "boolean", "default": true,
+      "title": "Progress bar", "x-group": "Track info", "x-order": 15,
+      "description": "Hidden when the source reports no length."
+    },
+
+    "font": {
+      "type": "string", "default": "Tahoma",
+      "title": "Font", "x-group": "Text", "x-order": 20,
+      "description": "Drawn without smoothing, so small, simple fonts look sharpest."
+    },
+    "titleSize": {
+      "type": "integer", "default": 9, "minimum": 6, "maximum": 40,
+      "title": "Title size (px)", "x-group": "Text", "x-order": 21,
+      "description": ""
+    },
+    "titleBold": {
+      "type": "boolean", "default": true,
+      "title": "Bold title", "x-group": "Text", "x-order": 22,
+      "description": ""
+    },
+    "detailSize": {
+      "type": "integer", "default": 9, "minimum": 6, "maximum": 40,
+      "title": "Artist and time size (px)", "x-group": "Text", "x-order": 23,
+      "description": ""
+    },
+    "scrollTitle": {
+      "type": "boolean", "default": true,
+      "title": "Scroll long titles", "x-group": "Text", "x-order": 24,
+      "description": "Off = cut short with an ellipsis."
+    },
+    "scrollSpeed": {
+      "type": "integer", "default": 30, "minimum": 1, "maximum": 500,
+      "title": "Scroll speed (px/s)", "x-group": "Text", "x-order": 25, "x-sub": true,
+      "x-show-when": [ { "scrollTitle": [true] }, { "scrollArtist": [true] } ],
+      "description": ""
+    },
+    "scrollHoldMs": {
+      "type": "integer", "default": 2000, "minimum": 0,
+      "title": "Pause before scrolling (ms)", "x-group": "Text", "x-order": 26, "x-sub": true,
+      "x-show-when": [ { "scrollTitle": [true] }, { "scrollArtist": [true] } ],
+      "description": ""
+    },
+
+    "preferSpotify": {
+      "type": "boolean", "default": true,
+      "title": "Prefer Spotify", "x-group": "General", "x-order": 30,
+      "description": "When several sources play at once, show Spotify."
+    },
+    "transition": {
+      "type": "string", "default": "slide", "enum": ["slide", "none"],
+      "title": "Transition", "x-group": "General", "x-order": 31,
+      "description": "How new tracks and screens appear."
+    },
+    "fps": {
+      "type": "integer", "default": 20, "minimum": 1, "maximum": 60,
+      "title": "Max frame rate", "x-group": "General", "x-order": 32,
+      "description": "Frames are only sent when the picture changes."
+    },
+    "showVolume": {
+      "type": "boolean", "default": true,
+      "title": "Volume readout", "x-group": "General", "x-order": 33,
+      "description": "Briefly show the volume when it or mute changes."
+    },
+    "volumeDisplayMs": {
+      "type": "integer", "default": 1500, "minimum": 300, "maximum": 10000,
+      "title": "Show for (ms)", "x-group": "General", "x-order": 34, "x-sub": true,
+      "x-show-when": { "showVolume": [true] },
+      "description": ""
+    },
+    "keybinds": {
+      "type": "array", "maxItems": 12,
+      "title": "Hotkeys", "x-group": "Hotkeys", "x-order": 40, "x-add-title": "Add bind",
+      "description": "To use a bind, set it up in SteelSeries GG: open Engine, configure your keyboard, go to Meta bindings, pick a key and set it to the function key chosen here (F13-F24).",
+      "default": [
+        { "key": "F13", "screen": "playing", "action": "next" },
+        { "key": "F14", "screen": "playing", "action": "previous" },
+        { "key": "F15", "screen": "playing", "action": "next category" },
+        { "key": "F16", "screen": "playing", "action": "previous category" }
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "title": "Key", "enum": ["F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F24"], "default": "F13", "x-unique": true },
+          "screen": { "type": "string", "title": "Screen", "enum": ["playing", "idle"], "default": "playing" },
+          "action": { "type": "string", "title": "Action", "default": "next",
+            "enum": ["next", "previous", "next category", "previous category"] }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,288 @@
+STEELSERIES APPS: SETUP GUIDE
+=============================
+
+How an app in Flux's apps folder is laid out, how it must behave, and how a
+launcher/hub should run it. Written for whoever builds the hub or the next app.
+
+Reference implementation: Ambient\ (OLED now-playing screen, clock, animations and visualizers).
+Its README.md has the full details for that app.
+OLED apps can't share the screen: run one at a time (Flux's "One screen app at a time").
+Also: Prism\ (keyboard lighting, no screen): runs alongside one OLED app. See 2.5 "x-outputs".
+
+Target hardware: SteelSeries Apex Pro TKL, 128x40 monochrome OLED, driven through
+SteelSeries GG's local GameSense API. Requires SteelSeries GG running.
+
+
+1. FOLDER LAYOUT
+----------------
+
+<apps folder>\                   where FluxSetup installs (C:\Tools\SteelseriesApps by default)
+    STEELSERIES_APP_SETUP.txt      this file
+    <AppName>\                     source project (one folder per app)
+        README.md                  what it does, settings, troubleshooting, code map
+        config.json                default/template settings (embedded into the exe)
+        config.schema.json         machine-readable description of every setting
+        publish.ps1                builds the exe into .\app
+        *.cs, *.csproj             source
+        app\                       THE RUNNABLE APP: the only folder a hub uses
+            <AppName>.exe          single-file exe
+            config.json            live user settings (created on first run if missing)
+            config.schema.json     copied from the source folder on publish
+            status.json            current state, written by the app
+            log.txt                the app's log
+        bin\, obj\                 dev build output; never launch from here
+
+Rules:
+- Everything at runtime lives next to the exe in app\. Paths are resolved from the exe's own
+  folder (AppContext.BaseDirectory), never the working directory or %APPDATA%.
+- Builds and publishing must never overwrite or delete app\config.json. Embed the default config
+  as a resource and have the app write it out only when the file is missing. Do not ship
+  config.json as a build output: MSBuild's incremental clean can delete it.
+- Exclude app\** from the project's default items (DefaultItemExcludes) so published files
+  aren't treated as source.
+
+
+2. THE APP CONTRACT
+-------------------
+
+Every app must follow this so one hub can manage all of them the same way.
+
+2.1 Command line
+    <AppName>.exe              Run. Windowless (OutputType WinExe), runs until stopped.
+    <AppName>.exe --stop       Ask the running copy to shut down cleanly, then wait for it.
+                               Exit codes: 0 = stopped, 1 = wasn't running,
+                               2 = still running after 5 s (hub may then kill it).
+    <AppName>.exe --preview <folder>
+                               Optional, for screen apps: render sample frames to PNG and exit.
+
+2.2 Single instance
+    A named mutex "<AppName>-SingleInstance". A second launch exits immediately with code 0,
+    so a hub can safely "start" an app that's already running.
+
+2.3 Clean stop
+    A named auto-reset event "<AppName>-Stop". The app waits on it; --stop opens it, sets it,
+    then waits on the mutex (an AbandonedMutexException also means the app exited).
+    On stop the app must, in this order:
+      1. stop drawing (leave the main loop at once: wait on the event, never sleep through it)
+      2. release shared things: hotkeys (and wait until they are unregistered), then write a
+         final status.json with running=false and state="stopped", then close the mutex
+      3. release its hardware (GameSense: POST /stop_game), log "Stopped", exit.
+    Why: GG takes ~600 ms to answer stop_game while the app is on screen. Closing the mutex first
+    lets a hub (and the next app) carry on immediately instead of waiting for GG.
+    After (re)registering, resend the frame every ~250 ms for the first 3 s even if unchanged:
+    GG may still be finishing the previous app's stop_game and drop the first frame.
+
+2.4 config.json
+    - JSON with // comments and trailing commas allowed. Every key is optional; missing = default.
+    - Reloaded live: check the file's modified time about once a second. If parsing fails
+      (e.g. caught mid-save), keep the previous settings and retry; never fall back to defaults.
+    - Validate after loading: lower-case option strings, clamp numbers, replace unknown option
+      values with the default and log it.
+
+2.5 config.schema.json
+    JSON Schema (draft-07). One entry per setting with type, default, description, and enum or
+    minimum/maximum where relevant. Two UI hints:
+        "x-group"   section name for a settings page ("Source", "Screens", "Motion", ...)
+        "x-order"   sort order
+    One top-level hint, next to "properties":
+        "x-outputs" what the app drives: ["oled"] (the screen) or ["lighting"] (the RGB keys), or both.
+        "x-game"    the app's GameSense game id (e.g. "AMBIENT_OLED"). Flux's Delete unregisters it from GG.
+                    Missing = ["oled"]. A hub runs only one app per output, so a lighting app and
+                    a screen app run side by side; two screen apps don't.
+    Keep it in sync with the app's settings. It's the hub's source of truth for building forms.
+
+2.6 status.json
+    Written ONLY when a value changes, never on a timer, and without fast-changing data such as
+    playback position. Written atomically: write "status.json.tmp", then move it over
+    status.json. Fields used by every app:
+        running      true while the app runs; false after a clean stop
+        pid          process id; if running=true but this pid is gone, the app crashed or was killed
+        lastError    last error with a timestamp, or null
+        updatedUtc   when this file was written
+    Plus app-specific fields. Ambient adds: ggConnected, state
+    (playing/paused/idle/stopped), screen, source, title, artist.
+
+2.7 log.txt
+    Append-only text, one timestamped line per event, consecutive duplicates skipped,
+    reset when it passes ~500 KB. Log start, stop, connection changes, config problems and
+    errors only; never per frame.
+
+2.8 Performance (apps run while gaming)
+    - Set process priority to BelowNormal at startup.
+    - <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection> (no background GC thread).
+    - Do work only when something changed: send frames only when the picture differs, write
+      files only on change, poll slow-changing data at most a few times a second.
+    - No periodic disk writes. Target: under 1% of total CPU and under ~100 MB of RAM.
+      Ambient measures 0.1-0.3% CPU and ~75 MB while animating at 20 fps.
+
+
+3. HUB / LAUNCHER RULES
+-----------------------
+
+The hub is a remote control, not a parent. Apps must keep running if the hub closes or crashes.
+
+3.1 Finding apps
+    Scan <apps folder>\*\app\*.exe (the folder holding this file). The app's name is the exe name. Settings come from
+    config.schema.json in the same folder; state from status.json.
+
+3.2 Launching (so apps don't depend on the hub)
+    - Start the exe as an independent process with the working directory set to its app\ folder.
+      In .NET: new ProcessStartInfo(exePath) { UseShellExecute = true, WorkingDirectory = appDir }.
+    - Do NOT redirect stdin/stdout/stderr. Redirected pipes tie the child to the hub.
+    - Do NOT put children in a Job Object with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, and don't kill
+      children when the hub exits. If the hub itself runs inside a job (some launchers do), start
+      apps with CREATE_BREAKAWAY_FROM_JOB, or via explorer/ShellExecute.
+    - Starting an app that's already running is harmless (single instance, exit code 0).
+
+3.3 Stopping
+    - Run "<AppName>.exe --stop" and wait for it to exit. 0 = done, 1 = wasn't running.
+      Faster (what Flux does): set the "<AppName>-Stop" event yourself and poll the mutex every
+      ~15 ms; that skips launching a second process. Use --stop if the event can't be opened.
+    - Only on exit code 2 (or a hang over ~10 s) fall back to killing the pid from status.json.
+      Killing skips the clean hand-back: the keyboard shows the app's last frame until GG's
+      60-second timeout.
+    - Restart = --stop, then launch.
+
+3.4 Is it running?
+    Use the pid in status.json and check that a process with that pid and exe path exists.
+    Don't trust "running" alone: it stays true after a crash or kill.
+    Watch status.json with a FileSystemWatcher (or poll it at most once a second). If a read
+    fails because the file is being swapped, retry after ~50 ms.
+
+3.5 Editing settings
+    - Build the form from config.schema.json (x-group / x-order for layout).
+    - Read config.json with comments and trailing commas allowed. Write back only the keys you
+      know, keep unknown keys, and write atomically (temp file, then move). Writing it with a
+      JSON library removes the // comments; that's fine, since the schema holds the descriptions.
+    - No restart needed: apps pick up changes within about a second.
+
+3.6 Screen ownership
+    The OLED shows whichever GameSense app sent the most recent event. Run at most one OLED app
+    at a time, or they flicker between each other. The same goes for lighting apps. Use each app's
+    "x-outputs" (2.5): only apps that share an output exclude each other. Also tell the user to turn off GG's built-in
+    screen apps (e.g. NowPlaying) that would compete.
+
+3.7 Start with Windows
+    The hub's job, not the app's. Either the hub starts with Windows and launches the enabled
+    apps, or it creates a shortcut to each app's exe in shell:startup.
+    Point at app\<AppName>.exe, never bin\.
+
+3.8 The hub: Flux
+    Flux\ is the hub that implements this section (see Flux\README.md). It publishes to
+    Flux\hub\Flux.exe (not app\, so it isn't found as an app). Optional extras it uses:
+        <Product>        in the csproj  -> display name   (default: exe name split into words)
+        <Description>    in the csproj  -> card subtitle
+        app\icon.png     (or icon.ico)  -> card icon      (default: initials on a coloured tile)
+        "title"          per schema property -> setting label (default: key split into words)
+        "x-format":"font" on a string   -> installed-font picker
+        "x-format":"color" on a string  -> colour picker (value "#RRGGBB")
+        array of objects, every field   -> list editor (row of dropdowns per item, Add/Remove).
+          with an enum                     Field "title" = column header. "x-enum-when":
+                                           {"field":{"value":[...]}} filters a dropdown by another
+                                           column; "x-unique": true = new rows avoid used values.
+        "x-show-when":{"key":["v",..]}  -> row shown only while every listed setting has one of
+                                           the values (switches: "true"/"false"); value kept.
+                                           A list [{..},{..}] = shown while ANY one object holds.
+        "x-enum-descriptions":{"opt":"text",..} (on an enum) -> the description shown is the
+                                           selected option's text (none if it has no entry);
+                                           replaces "description", updates on selection.
+        "x-categories":{"Kind":["opt",..],..} (on an enum) -> two dropdowns: kind, then an option of
+                                           that kind (keeps long screen lists short).
+          + "x-category-key":"otherKey" = the kind box reads/writes that (enum) setting, so the
+            app can use the same filter; give that setting "x-hidden": true.
+        "x-hidden": true                -> setting is loaded/saved/reset but never shown as a row.
+        "x-add-title":"Add bind"        -> label of a list setting's add button (default "Add").
+        "x-layout":"tabs" (top level)   -> one tab per x-group instead of one long list.
+          + "x-groups":{"Group":{"icon":"","description":"..."}} = tab icon (Segoe
+                                           Fluent) and a line shown above the tab's settings.
+        "x-hidden": true on an "object" or "array" property -> kept as raw JSON (loaded, saved,
+                                           reset, never shown). The key editor uses this.
+        "x-keyboard" (top level)        -> per-key editor, shown while Flux is maximized
+                                           (restored = whole keyboard only, maximized = keys only):
+            {"key":"keyEffects", "layoutArgs":"--layout", "previewArgs":"--preview",
+             "layers":[{"group":"Active", "part":"active", "field":"effect",
+                        "previewArgs":"--layer active", "press":"--press",
+                        "options":[{"value","label","description","color":true |
+                                    "number":{min,max,default,unit} | "sub":{field,label,
+                                    default,options}}], "note":".."}, ..]}
+          key       = hidden object setting: {"<bitmap index>": {"<part>": {"<field>":..}}}
+                      (a flat {"effect","color"} entry is read as the first layer's part)
+          layers    = the left-hand tabs; each edits one part of the picked keys
+          layer previewArgs/press = added to previewArgs for that tab; press + picked keys
+          layoutArgs  = app.exe ARGS prints {"width","height","keys":[{"index","label","x","y",
+                        "w","h"}],"decor":[..]} (key units) to stdout
+          previewArgs = app.exe ARGS OUT --config CFG writes a header line {"fps","frames",
+                        "keys","loopSeconds"} then frames x keys x RGB bytes; no GameSense.
+        "x-profiles" (top level)        -> presets in the editor:
+            {"key":"profiles", "activeKey":"profile", "keys":[settings a preset holds]}
+          key = hidden array setting of saved presets [{"name","values"}]; activeKey = hidden
+          string setting naming the loaded preset ("" = edited / unsaved). Keys missing from a
+          preset's values take their defaults. Presets can be shared as .fluxpreset files.
+
+
+4. BUILDING A NEW APP
+---------------------
+
+4.1 Project
+    .NET 9, OutputType WinExe, TargetFramework net9.0-windows10.0.19041.0 (gives access to
+    Windows APIs such as media sessions). Add <UseWindowsForms>true</UseWindowsForms> only if you
+    need System.Drawing (e.g. rendering text to pixels).
+    Publish: framework-dependent single file
+        dotnet publish -c Release -r win-x64 --self-contained false
+            -p:PublishSingleFile=true -p:DebugType=none -o .\app
+    Copy Ambient\publish.ps1 and change the exe name. It stops the running copy with
+    --stop, publishes, and restarts it if it was running.
+
+4.2 Reusable pieces from Ambient
+    GameSense.cs   GG client: read address, register, send 128x40 bitmap, stop
+    Render.cs      Canvas (128x40 1-bit buffer: Set/Fill/Line/Blit/Pack),
+                   PixelFont (any Windows font -> crisp cached 1-bit text, ellipsis fitting)
+    Config.cs      settings record with defaults, tolerant parsing, Normalize(), embedded default
+    Status.cs      change-only atomic status.json
+    Log.cs         log.txt writer
+    Program.cs     single instance, --stop, BelowNormal priority, hot-reload loop
+    Preview.cs     --preview PNG renderer (test layouts without the keyboard)
+
+4.3 GameSense (GG's local API) essentials
+    - Address: read "address" from
+      C:\ProgramData\SteelSeries\SteelSeries Engine 3\coreProps.json  ->  http://<address>
+      Re-read it after any connection error; GG picks a new port when it restarts.
+    - Game id: upper-case A-Z, 0-9, "-" or "_", unique per app (e.g. NOWPLAYINGPLUS).
+    - POST /game_metadata
+        {"game":ID, "game_display_name":"Name", "developer":"Local",
+         "deinitialize_timer_length_ms":60000}
+      Registering makes the app appear in GG's list of apps.
+    - POST /bind_game_event  (full-screen bitmap handler)
+        {"game":ID, "event":"EVENT", "min_value":0, "max_value":100, "icon_id":0,
+         "value_optional":true,
+         "handlers":[{"device-type":"screened-128x40", "zone":"one", "mode":"screen",
+                      "datas":[{"has-text":false, "image-data":[640 zeros]}]}]}
+    - POST /game_event  (one frame)
+        {"game":ID, "event":"EVENT",
+         "data":{"value":N, "frame":{"image-data-128x40":[640 bytes]}}}
+      Bitmap: 128x40 pixels, 1 bit each, row-major, 8 pixels per byte, most significant bit =
+      leftmost pixel (byte index = (y*128 + x) / 8). Change "value" on every event (e.g. count
+      0..99) so GG never discards a frame as a duplicate.
+    - Keep-alive: send an event (or POST /game_heartbeat {"game":ID}) at least every ~15 s.
+      After deinitialize_timer_length_ms without one, GG drops the app and shows its default.
+    - POST /stop_game {"game":ID} on exit: the screen goes back to GG immediately.
+    - Each request takes ~3 ms locally, so 20 fps is easy on the PC side. Send only changed frames.
+    - Lighting (no screen): bind a handler {"device-type":"rgb-per-key-zones", "mode":"bitmap"} and
+      send {"data":{"value":N, "frame":{"bitmap":[[r,g,b] x 132]}}}: 22 x 6 keys, row-major from Esc.
+      An app that binds no screen handler leaves the OLED to the screen app (see Prism\).
+    - Text-only alternative: handlers with "lines" and "context-frame-key" let GG draw the text,
+      but you get no pixel control (no smooth scrolling, no custom layout). Bitmaps are preferred.
+
+4.4 New app checklist
+    [ ] Folder <AppName>\ with the layout from section 1
+    [ ] Single instance mutex + --stop event, exit codes 0/1/2
+    [ ] BelowNormal priority, non-concurrent GC, change-only frame sending
+    [ ] config.json template embedded, written on first run, hot-reloaded, validated
+    [ ] config.schema.json covering every setting, with x-group / x-order
+    [ ] status.json: running, pid, lastError, updatedUtc + app fields; change-only, atomic
+    [ ] log.txt: events only, size-capped
+    [ ] Clean stop sends stop_game and writes running=false
+    [ ] publish.ps1 -> app\; app\ excluded from project items
+    [ ] README.md: purpose, files, running, settings, troubleshooting, code map
+    [ ] Optional for Flux: <Product>/<Description> in the csproj, icon.png copied to app\
+    [ ] Measured CPU/RAM while active (target: <1% CPU, <100 MB)

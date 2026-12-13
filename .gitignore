@@ -1,0 +1,22 @@
+﻿# Build output
+bin/
+obj/
+.vs/
+*.user
+
+# Per-app publish output, live config and logs (each app runs from <App>/app, the hub from Flux/hub)
+*/app/
+*/hub/
+*/backup/
+*/preview/
+status.json
+*.log
+log.txt
+
+# Binaries and archives
+*.exe
+*.dll
+*.pdb
+*.zip
+*.tgz
+*.tar.gz

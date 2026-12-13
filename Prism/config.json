@@ -1,0 +1,139 @@
+{
+  // Prism settings. Full reference: README.md.
+  // The live copy is the config.json next to Prism.exe; changes there apply within a second.
+  // Leave a setting out to use its default.
+
+  // The colour effect: "solid" (the whole keyboard one colour), "spectrum" (colour bands rolling
+  // across: the rainbow, or your own colours), "color-fusion" (top and bottom halves in two
+  // colours with a red sweep), "rainbow-split", "snowfall" or "audio-visualizer" (reacts to sound).
+  "effect": "spectrum",
+
+  // "spectrum" colours: "rainbow" (the whole colour wheel) or "custom" (spectrumColor1-6 below).
+  "spectrumColors": "custom",
+  // Custom colours: how many (2-6), then the colours in order (#RRGGBB). The first two are hot pink and green.
+  "spectrumCount": 2,
+  "spectrumColor1": "#FF0080",
+  "spectrumColor2": "#00FF2B",
+  "spectrumColor3": "#00A0FF",
+  "spectrumColor4": "#FFC800",
+  "spectrumColor5": "#8C00FF",
+  "spectrumColor6": "#FF5000",
+  // Custom colours: how one turns into the next, "wheel" (along the hue wheel), "shortest" (the short
+  // way round), "mix" (a straight blend) or "solid" (hard edges, no blending), and the % of each colour's time a key rests on it (0-90).
+  "spectrumBlend": "wheel",
+  "spectrumHold": 60,
+  // Which way the bands move: "right", "left", "down", "up", "out", "in" or "whole" (all keys together),
+  // and their size in % (25-400).
+  "spectrumDirection": "right",
+  "spectrumSize": 100,
+
+  // "color-fusion" motion: "flow" (all three colours flow as waves), "fade" (the halves slowly trade
+  // colours under a slanted sweep) or "sweep" (the sweep crosses the top rows then the bottom rows).
+  "fusionMotion": "flow",
+  // Colours for "color-fusion": the top rows, the bottom rows and the sweep band (#RRGGBB).
+  "fusionTopColor": "#FF00E6",
+  "fusionBottomColor": "#FFEA00",
+  "fusionSweepColor": "#FF0000",
+  // "fade" motion only: the key leading the sweep, the band and lead widths in keys (lead 0 = none), and
+  // how many keys each row runs ahead of the row below.
+  "fusionLeadColor": "#C00000",
+  "fusionSweepWidth": 2,
+  "fusionLeadWidth": 1,
+  "fusionSweepSlant": 1,
+
+  // For "solid": "red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "white", "off",
+  // or "custom" (uses customColor).
+  "color": "blue",
+  // Used when color is "custom": #RRGGBB.
+  "customColor": "#00A0FF",
+
+  // How fast each moving effect runs, 1-100 (1 = a 12 s cycle, 70 = about 2 s, 100 = 1 s).
+  "spectrumSpeed": 70,
+  "fusionSpeed": 70,
+  "splitSpeed": 70,
+  // (snowSpeed is with Snowfall's settings below.)
+
+  // Rainbow split: a band sweeps out from the middle of the keyboard to both edges.
+  // splitColors "rainbow" (each key its rainbow colour by distance from the middle) or "custom" (splitColor).
+  "splitColors": "rainbow",
+  "splitColor": "#FF0000",
+  // "out" (middle to edges), "in" (edges to middle) or "bounce" (out, then back in).
+  "splitDirection": "out",
+  // Band width in keys (1-6), fading trail behind it in keys (0-8), and what the other keys show (#000000 = off).
+  "splitWidth": 3,
+  "splitTrail": 0,
+  "splitBackground": "#000000",
+
+  // Snowfall: flakes (snowColor) drift down over snowBackground (#000000 = off). snowDensity 1-10,
+  // snowTrail 0-3 keys of faint streak above each flake.
+  "snowColor": "#FFFFFF",
+  "snowBackground": "#000A1E",
+  "snowDensity": 4,
+  "snowTrail": 1,
+  "snowSpeed": 70,
+
+  // Audio visualizer: the keyboard reacts to sound. With no sound every key shows audioIdleColor.
+  // audioStyle: "meter" (one level meter filling from the bottom-left in a slant), "bars" (spectrum
+  // analyzer, bass on the left), "center" (analyzer with bass in the middle), "scroll" (loudness graph
+  // scrolling right to left), "scroll-auto" (the same graph against the music's own recent range, so
+  // loud music uses every row), "pulse" (the keyboard by loudness) or "ripple" (rings on each beat).
+  "audioStyle": "meter",
+  // What it listens to: "all" (every output device), "default" (the Windows default output) or "mic".
+  "audioSource": "all",
+  // Colours for low, mid and high levels (#RRGGBB), and the idle colour with its brightness (0-100).
+  "audioLowColor": "#00FF00",
+  "audioMidColor": "#FF8000",
+  "audioHighColor": "#FF0000",
+  "audioIdleColor": "#FFFFFF",
+  "audioIdleBrightness": 100,
+  // How sensitive it is (1-10, higher = lights more for the same sound) and how fast levels fall (1-10).
+  "audioScale": 5,
+  "audioDecay": 5,
+  // Scroll's own sensitivity (1-10).
+  "audioScrollScale": 5,
+  // Pulse: follows "loudness", "bass" or "beat" (flash per beat); shape "whole", "center" (grows from the
+  // middle) or "bottom" (rises from the bottom row); colours "levels", "custom" (audioPulseColor) or "rainbow".
+  "audioPulseSource": "loudness",
+  "audioPulseShape": "whole",
+  "audioPulseColors": "levels",
+  "audioPulseColor": "#FF00E6",
+  // Ripple: rings start from "center", "bottom", "sides" or "random", on "bass" beats or "any" jump in
+  // loudness; speed (1-10), width in keys (1-4), colours "levels", "custom" (audioRippleColor) or "rainbow".
+  "audioRippleOrigin": "center",
+  "audioRippleTrigger": "bass",
+  "audioRippleSpeed": 5,
+  "audioRippleWidth": 2,
+  "audioRippleColors": "levels",
+  "audioRippleColor": "#00A0FF",
+  // How easily Pulse and Ripple hear a beat (1-10).
+  "audioBeatSensitivity": 5,
+
+  // 0-100.
+  "brightness": 100,
+
+  // Reactive keys, on top of the effect: "off" or "keypress" (the key you press turns reactiveColor,
+  // then fades back).
+  "reactive": "off",
+  // What a pressed key shows: "color" (reactiveColor) or "spectrum" (cycles through Spectrum's colours:
+  // the rainbow, or your own with spectrumColors "custom"), moving while the key is held.
+  "reactiveStyle": "color",
+  // For "spectrum": "from-key" (each key starts at its own colour, then cycles) or "wave" (lit keys
+  // show Spectrum's wave running across the keyboard: more random when typing fast).
+  "reactiveCycle": "from-key",
+  // The colour a pressed key turns with reactiveStyle "color": #RRGGBB.
+  "reactiveColor": "#FFFFFF",
+  // How long a key stays lit after you let go, in milliseconds (50-5000). An RGB key keeps cycling the
+  // whole time, then hands back at the end.
+  "reactiveFadeMs": 500,
+
+  // Idle layer, after idleMinutes without keyboard input: "active" (no idle layer, keep showing
+  // the effect), "off" (lights off), "solid" (idleColor), or any effect above.
+  "idleEffect": "active",
+  // The idle colour with idleEffect "solid": #RRGGBB.
+  "idleColor": "#FF0078",
+  // Minutes without touching the keyboard before the idle layer starts (1-120). The mouse doesn't count.
+  "idleMinutes": 5,
+
+  // Brightness while Windows has the monitor off, 0-100 (0 = lights off, 100 = no change).
+  "sleepBrightness": 0
+}

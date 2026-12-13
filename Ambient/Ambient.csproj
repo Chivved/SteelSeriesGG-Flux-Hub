@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Ambient</AssemblyName>
+    <RootNamespace>Ambient</RootNamespace>
+    <!-- for System.Drawing (text rendering); no WinForms UI is used -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Low footprint while gaming: no background GC thread; English-only resources. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- .\app is the publish output (see publish.ps1), not source. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);app\**;backup\**</DefaultItemExcludes>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>Ambient</Product>
+    <Description>Customizable media &amp; idle display for OLED screen.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The default config is embedded and written out by the app on first run (if missing).
+         The build never copies config.json, so rebuilding can't overwrite or delete your settings. -->
+    <None Remove="config.json" />
+    <EmbeddedResource Include="config.json" LogicalName="config.default.json" />
+    <!-- Describes every setting for launchers/hubs that build a settings UI. Read-only, safe to overwrite. -->
+    <None Update="config.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="icon.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

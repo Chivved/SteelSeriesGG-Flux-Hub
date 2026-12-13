@@ -1,0 +1,65 @@
+# Builds Flux, every app and the installer (FluxSetup.exe), and publishes them as a GitHub release. FluxSetup.exe
+# installs from the latest release; Flux's "Check for updates" reads its updates.json.
+#
+# Release: bump <Version> in the csproj of each app that changed, then push a tag (git tag v1.1.0; git push origin v1.1.0),
+# or run this workflow by hand from the Actions tab. Flux installs an app's zip only when its version is newer than
+# the one installed, so apps whose version didn't change are left alone.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Exe name = folder name. Third-party apps are never in this list, so Flux never offers to update them.
+          $apps = 'Flux', 'Prism', 'Ambient'
+          New-Item -ItemType Directory dist | Out-Null
+          $manifest = [ordered]@{ apps = [ordered]@{} }
+          foreach ($name in $apps) {
+            $out = "build/$name"
+            dotnet publish $name -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o $out
+            if ($LASTEXITCODE -ne 0) { throw "dotnet publish $name failed" }
+            # Never ship settings: an update keeps the user's own config.json.
+            Remove-Item "$out/config.json", "$out/settings.json", "$out/*.pdb" -ErrorAction SilentlyContinue
+            $zip = "dist/$name.zip"
+            Compress-Archive -Path "$out/*" -DestinationPath $zip
+            $info = (Get-Item "$out/$name.exe").VersionInfo
+            $version = $info.ProductVersion.Split('+')[0]
+            $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            $manifest.apps[$name] = [ordered]@{ version = $version; file = "$name.zip"; sha256 = $sha; title = $info.ProductName; description = $info.Comments }
+            Write-Host "$name $version $sha"
+          }
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content dist/updates.json -Encoding utf8
+
+          # The installer (.NET Framework 4.8, built into Windows, so it runs before .NET 9 is installed).
+          dotnet build Setup -c Release -o build/Setup
+          if ($LASTEXITCODE -ne 0) { throw "dotnet build Setup failed" }
+          Copy-Item build/Setup/FluxSetup.exe dist/
+          # Flux finds its apps folder by this file; it's also the guide for making your own app.
+          Copy-Item STEELSERIES_APP_SETUP.txt dist/
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}' } else { 'build-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
+          gh release create $tag (Get-ChildItem dist).FullName --title $tag --target '${{ github.sha }}' `
+            --notes 'Download **FluxSetup.exe** and run it: it installs Flux with Spectra and Ambient, and adds Flux to the Start menu. Already installed? Use Check for updates in Flux (Settings › About).'
