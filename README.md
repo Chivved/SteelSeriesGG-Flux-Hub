@@ -6,9 +6,9 @@ Built and tested on an Apex Pro TKL. Other Apex keyboards with the 128×40 OLED 
 
 ## Preview
 
-[▶ Flux hub preview](docs/media/FluxHubPreview.mp4)
+https://github.com/user-attachments/assets/167685c7-33c6-4da3-b445-af051ae13ea0
 
-[▶ Keyboard preview](docs/media/KeyboardPreview.mp4)
+https://github.com/user-attachments/assets/7d2799a7-bb61-4246-b938-0659ae40b6eb
 
 ## Install
 
