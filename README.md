@@ -2,7 +2,7 @@
 
 Flux is a hub for SteelSeries GG apps. It ships with two apps: **Spectra** for per-key keyboard lighting, and **Ambient**, a customizable media and idle display for the keyboard's OLED screen. Turn apps on and off, see what they're doing, and change every setting from one window. Apps keep running if Flux is closed.
 
-Built and tested on an Apex Pro TKL. Other Apex keyboards with the 128×40 OLED should work too; Spectra's key editor is laid out for a TKL with US keys. Needs Windows 10 or 11 and SteelSeries GG running.
+Built and tested on an Apex Pro TKL. Other Apex keyboards with the 128×40 OLED should work too; Spectra's key editor is currently temporary. layout will be for a TKL. Needs Windows 10 or 11 and SteelSeries GG running.
 
 ## Preview
 
@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/7d2799a7-bb61-4246-b938-0659ae40b6eb
 ## Install
 
 1. Download **FluxSetup.exe** from the [latest release](../../releases/latest) and run it.
-2. Open **Flux** from the Start menu.
+2. Open **Flux** from the Start menu if it doesn't automatically open.
 3. In SteelSeries GG, keep the apps enabled (GG's Engine › Apps list). Turn off GG's own screen apps, like its Now Playing, so they don't fight over the screen.
 
 Setup installs to `C:\Tools\SteelseriesApps` unless you pick another folder, needs no admin rights, and installs Microsoft's .NET 9 Desktop Runtime if it's missing. Updates come through **Check for updates** in Flux (Settings › About, or on an app's page) and keep your settings. New apps added to a release install themselves on Flux's next update check, and any app you removed can be put back from **More apps** on the Apps page (or from its own zip in the release). To remove Flux and all its apps, use **Uninstall Flux** in Flux's Settings, or Windows' Installed apps.
