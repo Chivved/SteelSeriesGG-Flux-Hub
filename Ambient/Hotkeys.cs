@@ -18,6 +18,7 @@ public sealed class Hotkeys : IDisposable
     private Thread? _thread;
     private uint _threadId;
     private readonly ManualResetEventSlim _ready = new();
+    private readonly object _gate = new();
 
     /// <summary>Virtual-key code of F13..F24, or 0.</summary>
     public static int KeyCode(string name) =>
@@ -29,16 +30,20 @@ public sealed class Hotkeys : IDisposable
     public void Listen(IEnumerable<int> keys)
     {
         var wanted = keys.Distinct().OrderBy(k => k).ToArray();
-        if (wanted.SequenceEqual(_wanted)) return;
-        _wanted = wanted;
-        if (wanted.Length > 0 && _thread is null)
+        lock (_gate)
         {
-            _ready.Reset();
-            _thread = new Thread(Run) { IsBackground = true, Name = "Hotkeys" };
-            _thread.Start();
-            _ready.Wait(2000);
+            if (wanted.SequenceEqual(_wanted)) return;
+            _wanted = wanted;
+            if (wanted.Length > 0 && _thread is null)
+            {
+                _ready.Reset();
+                _thread = new Thread(Run) { IsBackground = true, Name = "Hotkeys" };
+                _thread.Start();
+            }
+            else if (_thread is not null) { PostThreadMessage(_threadId, WmApp, 0, 0); return; } // re-register (or quit if empty)
+            else return;
         }
-        else if (_thread is not null) PostThreadMessage(_threadId, WmApp, 0, 0); // re-register (or quit if empty)
+        _ready.Wait(2000);
     }
 
     public bool TryTake(out int vk) => _pressed.TryDequeue(out vk);
@@ -49,14 +54,23 @@ public sealed class Hotkeys : IDisposable
         PeekMessage(out _, IntPtr.Zero, 0, 0, 0); // creates this thread's message queue
         Register();
         _ready.Set();
-        while (_wanted.Length > 0 && GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+        while (true)
         {
-            if (msg.message == WmHotkey) _pressed.Enqueue((int)msg.wParam);
-            else if (msg.message == WmApp) Register();
+            while (_wanted.Length > 0 && GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+            {
+                if (msg.message == WmHotkey) _pressed.Enqueue((int)msg.wParam);
+                else if (msg.message == WmApp) Register();
+            }
+            lock (_gate)
+            {
+                // Keys may have come back while this thread was on its way out: keep going with them instead.
+                if (_wanted.Length > 0) { Register(); continue; }
+                foreach (int vk in _registered) UnregisterHotKey(IntPtr.Zero, vk);
+                _registered.Clear();
+                _thread = null;
+                return;
+            }
         }
-        foreach (int vk in _registered) UnregisterHotKey(IntPtr.Zero, vk);
-        _registered.Clear();
-        _thread = null;
     }
 
     private void Register()

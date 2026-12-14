@@ -32,6 +32,7 @@ public sealed class Hub : ObservableObject
     {
         Available.CollectionChanged += (_, _) => Raise(nameof(HasAvailable));
         Settings = settings;
+        Updater.Configure(settings);
         Options = new HubOptions(this);
         Apps.CollectionChanged += (_, _) => { Raise(nameof(AppCountText)); Raise(nameof(HasApps)); };
     }
@@ -119,7 +120,17 @@ public sealed class Hub : ObservableObject
     /// aren't installed (ones you deleted) under "More apps". Installed apps are never touched here; they update on their
     /// own page. Returns the names of the apps it added.
     /// </summary>
-    public async Task<List<string>> SyncAvailableAsync(Dictionary<string, Updater.Entry> release)
+    public Task<List<string>> SyncAvailableAsync(Dictionary<string, Updater.Entry> release)
+    {
+        // One at a time (a double click, or a click during the startup check): two would install the same app
+        // into the same folder at once. A second request just waits for the one already running.
+        if (_sync is { IsCompleted: false }) return _sync;
+        return _sync = SyncCoreAsync(release);
+    }
+
+    Task<List<string>>? _sync;
+
+    async Task<List<string>> SyncCoreAsync(Dictionary<string, Updater.Entry> release)
     {
         var added = new List<string>();
         Settings.KnownApps ??= new List<string>();
@@ -280,6 +291,35 @@ public sealed class Hub : ObservableObject
         finally { app.EndBusy(); }
     }
 
+    /// <summary>
+    /// Updates every installed app that comes with Flux and has a newer version in this release (the ones that were
+    /// running come back up). Returns what was updated, and what failed.
+    /// </summary>
+    public async Task<(List<string> updated, List<string> failed)> UpdateInstalledAppsAsync(Dictionary<string, Updater.Entry> release)
+    {
+        var updated = new List<string>();
+        var failed = new List<string>();
+        foreach (var app in Apps.Where(a => a.IsOfficial && !a.IsBusy).ToList())
+        {
+            if (!release.TryGetValue(app.Name, out var e) || !Updater.IsNewer(e, app.Version)) continue;
+            app.UpdateStatus = $"Installing version {Updater.Show(e.Version)}…";
+            app.BeginBusy("Updating…", app.IsRunning || IsEnabled(app));
+            try
+            {
+                app.UpdateStatus = await Updater.InstallAppAsync(this, app, e);
+                updated.Add($"{app.DisplayName} {Updater.Show(e.Version)}");
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"Update of {app.Name} failed: {ex}");
+                app.UpdateStatus = "The update failed: " + ex.Message;
+                failed.Add(app.DisplayName);
+            }
+            finally { app.EndBusy(); }
+        }
+        return (updated, failed);
+    }
+
     internal Task StopForUpdateAsync(HubApp app) => StopCore(app);
     internal Task StartAfterUpdateAsync(HubApp app) => StartCore(app);
 
@@ -321,12 +361,27 @@ public sealed class Hub : ObservableObject
     public void DeleteFluxAfterExit()
     {
         var hubDir = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd('\\'));
-        string fluxDir = hubDir.Name.Equals("hub", StringComparison.OrdinalIgnoreCase) && hubDir.Parent != null ? hubDir.Parent.FullName : hubDir.FullName;
         string root = AppsFolder.TrimEnd('\\');
-        string cmd = $"/c timeout /t 3 /nobreak >nul & rd /s /q \"{fluxDir}\"" +
-                     $" & del /f /q \"{Path.Combine(root, "FluxSetup.exe")}\" \"{Path.Combine(root, "STEELSERIES_APP_SETUP.txt")}\"" +
-                     $" & rd \"{root}\"";
-        Log.Write("Uninstall: removing " + fluxDir);
+        string cmd;
+        // Only a real install (<apps>\Flux\hub\Flux.exe) has its whole folder removed. Flux run from anywhere else
+        // (Downloads, the desktop...) deletes just its own files, never the folder it happens to sit in.
+        bool installed = hubDir.Name.Equals("hub", StringComparison.OrdinalIgnoreCase)
+                         && hubDir.Parent is { } parent && parent.Name.Equals("Flux", StringComparison.OrdinalIgnoreCase);
+        if (installed)
+        {
+            string fluxDir = hubDir.Parent!.FullName;
+            cmd = $"/c timeout /t 3 /nobreak >nul & rd /s /q \"{fluxDir}\"" +
+                  $" & del /f /q \"{Path.Combine(root, "FluxSetup.exe")}\" \"{Path.Combine(root, "STEELSERIES_APP_SETUP.txt")}\"" +
+                  $" & rd \"{root}\"";
+            Log.Write("Uninstall: removing " + fluxDir);
+        }
+        else
+        {
+            var own = new[] { Path.GetFileName(Environment.ProcessPath ?? "Flux.exe"), "settings.json", "log.txt", "resume.json" }
+                .Select(f => $"\"{Path.Combine(hubDir.FullName, f)}\"");
+            cmd = $"/c timeout /t 3 /nobreak >nul & del /f /q {string.Join(' ', own)}";
+            Log.Write("Uninstall: Flux isn't in an apps folder, removing only its own files from " + hubDir.FullName);
+        }
         Process.Start(new ProcessStartInfo("cmd.exe", cmd) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });
     }
 
@@ -809,11 +864,20 @@ public sealed class HubOptions : ObservableObject
         try
         {
             var list = await Updater.FetchAsync();
-            var added = await _hub.SyncAvailableAsync(list); // new apps from the release; installed apps are left alone
-            string addedText = added.Count > 0 ? " Added " + string.Join(", ", added) + "." : "";
-            if (!list.TryGetValue("Flux", out var e)) { UpdateStatus = "No updates found." + addedText; return; }
-            if (!Updater.IsNewer(e, Updater.FluxVersion)) { UpdateStatus = "No updates found." + addedText; return; }
-            UpdateStatus = $"Installing Flux {Updater.Show(e.Version)}… Flux restarts in a moment.";
+            var added = await _hub.SyncAvailableAsync(list); // new apps from the release
+            // Installed apps that come with Flux are brought up to date too, before Flux itself (which restarts).
+            UpdateStatus = "Updating apps…";
+            var (updated, failed) = await _hub.UpdateInstalledAppsAsync(list);
+            string addedText = (added.Count > 0 ? " Added " + string.Join(", ", added) + "." : "")
+                + (updated.Count > 0 ? " Updated " + string.Join(", ", updated) + "." : "")
+                + (failed.Count > 0 ? " Couldn't update " + string.Join(", ", failed) + " (see its page)." : "");
+            bool fluxNewer = list.TryGetValue("Flux", out var e) && Updater.IsNewer(e, Updater.FluxVersion);
+            if (!fluxNewer)
+            {
+                UpdateStatus = updated.Count + added.Count + failed.Count > 0 ? ("Flux is up to date." + addedText).Trim() : "No updates found.";
+                return;
+            }
+            UpdateStatus = $"Installing Flux {Updater.Show(e!.Version)}… Flux restarts in a moment.";
             await Updater.InstallFluxAsync(e);
             ((App)Application.Current).ExitHub(resume: true);
         }

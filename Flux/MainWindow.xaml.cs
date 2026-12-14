@@ -3,11 +3,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -43,7 +41,12 @@ public partial class MainWindow : Window
         UpdatePin();
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape && PromptOverlay.Visibility == Visibility.Visible) { HidePrompt(); e.Handled = true; }
+            if (e.Key == Key.System && e.SystemKey == Key.F1 && Keyboard.IsKeyDown(Key.LeftAlt))
+            {
+                new SourceWindow(_hub) { Owner = this }.ShowDialog();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && PromptOverlay.Visibility == Visibility.Visible) { HidePrompt(); e.Handled = true; }
             else if (e.Key == Key.Enter && PromptOverlay.Visibility == Visibility.Visible && Keyboard.FocusedElement == PromptBox) { PromptOk_Click(this, e); e.Handled = true; }
             else if (e.Key == Key.Escape && _detailOpen && _form?.ShowEditor == true && _form.Editor!.ClearSelection()) e.Handled = true;
             else if (e.Key == Key.Escape && DeleteOverlay.Visibility == Visibility.Visible) { HideDelete(); e.Handled = true; }
@@ -79,15 +82,8 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var hwnd = new WindowInteropHelper(this).Handle;
-        int dark = 1, round = 2, border = 0x00352A2A; // COLORREF 0x00BBGGRR = #2A2A35
-        DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
-        DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));  // DWMWA_WINDOW_CORNER_PREFERENCE = round
-        DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int)); // DWMWA_BORDER_COLOR
+        DialogWindow.DarkFrame(this);
     }
-
-    [DllImport("dwmapi.dll")]
-    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
     void OnStateChanged(object? sender, EventArgs e)
     {
@@ -95,6 +91,7 @@ public partial class MainWindow : Window
         MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
         MaxButton.ToolTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
         if (_form != null && WindowState != WindowState.Minimized) _form.IsMaximized = WindowState == WindowState.Maximized;
+        if (_form?.Editor is { } ed) ed.Hidden = WindowState == WindowState.Minimized;
         if (WindowState == WindowState.Minimized && _hub.Settings.MinimizeToTray) { _toTray = true; Close(); }
     }
 
@@ -142,8 +139,10 @@ public partial class MainWindow : Window
             base.OnClosing(e);   // really close: App frees the window and builds a new one on ShowMain
             return;
         }
+        // Exit after this close is over: closing the window from inside its own Closing throws, which
+        // would leave Flux running with no window and no tray icon.
         e.Cancel = true;
-        app.ExitHub();
+        Dispatcher.BeginInvoke(() => app.ExitHub());
     }
 
     // ---- navigation ----

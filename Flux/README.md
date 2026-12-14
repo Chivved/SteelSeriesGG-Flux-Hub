@@ -31,7 +31,7 @@ The hub for SteelSeries GG apps. It finds every app in its apps folder, turns th
 **Uninstall Flux** deletes Flux and every app in its apps folder (settings, presets and logs included), removes them from GG, and removes Flux's shortcuts and Start with Windows. It asks you to type DELETE first.
 
 About has **Check for updates**: it installs a newer Flux or app from the latest GitHub release (checked by SHA-256), keeps your settings, and reopens where you were.
-Checking for a Flux update also adds any new app in the release that you've never had; apps you already have are left to their own update check, and apps you deleted stay deleted. They're listed under **More apps** on the Apps page with an Install button, and **Check for apps** there looks again.
+Checking there also updates every installed app that comes with Flux (ones that were running come straight back up), and adds any new app in the release that you've never had; apps you deleted stay deleted. Each app's page still has its own Check for updates. They're listed under **More apps** on the Apps page with an Install button, and **Check for apps** there looks again.
 
 ## Command line
 
@@ -61,5 +61,6 @@ Put it in the apps folder as `<Name>\app\<Name>.exe` following [STEELSERIES_APP_
 | `KeyEditor.cs`, `KeyboardView.cs` | The per-key editor, presets and live preview. |
 | `ConfigFile.cs` | Reading and writing `config.json` without losing its comments. |
 | `ColorPicker.cs` | The colour picker. |
+| `PlaceWindow.cs`, `DialogWindow.cs` | The weather place finder, and the dark title bar and frame small windows share with the main one. |
 | `Updater.cs` | Check for updates. |
 | `HubSettings.cs`, `Tray.cs`, `Theme.xaml` | Flux's own settings, the tray icon, and the look. |

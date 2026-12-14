@@ -110,7 +110,10 @@ public sealed class KeyboardView : FrameworkElement
             // The keycap: dark, washed with the key's light; a brighter rim like the LED glowing around it.
             var fill = lit ? Mix(KeyBase, c, 0.78) : KeyBase;
             var rim = lit ? Color.FromArgb(230, c.R, c.G, c.B) : Unlit;
-            dc.DrawRoundedRectangle(new SolidColorBrush(fill), new Pen(new SolidColorBrush(rim), Math.Max(1, _unit * 0.035)), r, radius, radius);
+            var fb = new SolidColorBrush(fill); fb.Freeze();
+            var rb = new SolidColorBrush(rim); rb.Freeze();
+            var rp = new Pen(rb, Math.Max(1, _unit * 0.035)); rp.Freeze();
+            dc.DrawRoundedRectangle(fb, rp, r, radius, radius);
 
             double lum = (0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B) / 255;
             DrawLabel(dc, k.Label, r, lum > 0.62 ? Color.FromArgb(220, 20, 20, 26) : Color.FromArgb(230, 245, 245, 250), dpi);
@@ -118,7 +121,7 @@ public sealed class KeyboardView : FrameworkElement
             if (ed.HasOwnEffect(k.Index))
             {
                 double dot = Math.Max(2.5, _unit * 0.055);
-                dc.DrawEllipse(Brushes.White, new Pen(new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)), 1),
+                dc.DrawEllipse(Brushes.White, DotPen,
                     new Point(r.Right - dot * 2.2, r.Top + dot * 2.2), dot, dot);
             }
             if (selected.Contains(k.Index))
@@ -134,14 +137,27 @@ public sealed class KeyboardView : FrameworkElement
             dc.DrawRectangle(BoxFill, BoxPen, new Rect(_dragFrom, _dragTo));
     }
 
+    // Labels only change with the size of the keyboard, so their text is laid out once, not 30 times a second.
+    readonly Dictionary<(string, Color, int), FormattedText> _labels = new();
+    double _labelsUnit, _labelsDpi;
+
+    static readonly Pen DotPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)), 1));
+    static Pen Frozen(Pen p) { p.Freeze(); return p; }
+
     void DrawLabel(DrawingContext dc, string label, Rect r, Color color, double dpi)
     {
         if (label.Length == 0) return;
-        double size = Math.Clamp(_unit * (label.Length > 3 ? 0.19 : 0.23), 7, 16);
-        var text = new FormattedText(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face, size, new SolidColorBrush(color), dpi)
+        if (_labelsUnit != _unit || _labelsDpi != dpi || _labels.Count > 2000) { _labels.Clear(); _labelsUnit = _unit; _labelsDpi = dpi; }
+        var key = (label, color, (int)Math.Round(r.Width));
+        if (!_labels.TryGetValue(key, out var text))
         {
-            MaxTextWidth = Math.Max(1, r.Width - 4), MaxLineCount = 1, Trimming = TextTrimming.None,
-        };
+            double size = Math.Clamp(_unit * (label.Length > 3 ? 0.19 : 0.23), 7, 16);
+            var brush = new SolidColorBrush(color); brush.Freeze();
+            text = _labels[key] = new FormattedText(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face, size, brush, dpi)
+            {
+                MaxTextWidth = Math.Max(1, r.Width - 4), MaxLineCount = 1, Trimming = TextTrimming.None,
+            };
+        }
         // Top-left like a keycap legend, centred on 1u keys.
         double x = r.Width <= _unit * 1.05 ? r.Left + (r.Width - text.Width) / 2 : r.Left + _unit * 0.16;
         dc.DrawText(text, new Point(x, r.Top + _unit * 0.12));

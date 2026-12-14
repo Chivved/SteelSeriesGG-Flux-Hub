@@ -42,7 +42,14 @@ static class ConfigFile
 
         var tmp = path + ".tmp";
         File.WriteAllBytes(tmp, result);
-        File.Move(tmp, path, overwrite: true);
+        // The app checks its config.json every second; if it's reading it right now, replacing the file
+        // fails for a moment. Try again shortly instead of losing the change.
+        for (int attempt = 1; ; attempt++)
+        {
+            try { File.Move(tmp, path, overwrite: true); break; }
+            catch (IOException) when (attempt < 5) { System.Threading.Thread.Sleep(40); }
+            catch (UnauthorizedAccessException) when (attempt < 5) { System.Threading.Thread.Sleep(40); }
+        }
     }
 
     static byte[] Patch(byte[] bytes, IReadOnlyList<KeyValuePair<string, JsonNode>> changes)

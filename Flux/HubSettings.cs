@@ -30,6 +30,10 @@ public sealed class HubSettings
     /// Null until the first scan fills it with what's installed.
     /// </summary>
     public List<string>? KnownApps { get; set; }
+    /// <summary>Repository updates come from ("owner/name"); null = the public one.</summary>
+    public string? UpdateSource { get; set; }
+    /// <summary>Access token for that repository, encrypted for this Windows user.</summary>
+    public string? UpdateToken { get; set; }
 
     static string FilePath => Path.Combine(AppContext.BaseDirectory, "settings.json");
 

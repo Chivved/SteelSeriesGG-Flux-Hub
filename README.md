@@ -2,7 +2,7 @@
 
 Flux is a hub for SteelSeries GG apps. It ships with two apps: **Spectra** for per-key keyboard lighting, and **Ambient**, a customizable media and idle display for the keyboard's OLED screen. Turn apps on and off, see what they're doing, and change every setting from one window. Apps keep running if Flux is closed.
 
-Built and tested on an Apex Pro TKL. Other Apex keyboards with the 128×40 OLED should work too; Spectra's key editor is currently temporary. layout will be for a TKL. Needs Windows 10 or 11 and SteelSeries GG running.
+Built and tested on an Apex Pro TKL. Other Apex keyboards with the 128×40 OLED should work too, though Spectra's key editor shows a TKL layout for now. Needs Windows 10 or 11 and SteelSeries GG running.
 
 ## Preview
 
@@ -18,6 +18,8 @@ https://github.com/user-attachments/assets/7d2799a7-bb61-4246-b938-0659ae40b6eb
 
 Setup installs to `C:\Tools\SteelseriesApps` unless you pick another folder, needs no admin rights, and installs Microsoft's .NET 9 Desktop Runtime if it's missing. Updates come through **Check for updates** in Flux (Settings › About, or on an app's page) and keep your settings. New apps added to a release install themselves on Flux's next update check, and any app you removed can be put back from **More apps** on the Apps page (or from its own zip in the release). To remove Flux and all its apps, use **Uninstall Flux** in Flux's Settings, or Windows' Installed apps.
 
+Something broke after an update? Every earlier version stays on the [releases page](../../releases). Download all of that release's files (FluxSetup.exe, updates.json and the zips) into one folder and run FluxSetup.exe from there: it installs that version instead of the latest. Your settings are kept.
+
 Windows may show a SmartScreen warning the first time, because the setup isn't code-signed. Choose **More info › Run anyway**, or build it yourself from this repo.
 
 ## Flux
@@ -27,7 +29,7 @@ Windows may show a SmartScreen warning the first time, because the setup isn't c
 - A per-key editor for lighting apps: maximize the window, select keys and give them their own effect, reaction to key presses, idle look and sleep brightness, with a live preview.
 - Presets you can save, rename, share as a file and import.
 - Runs one screen app at a time automatically, while a lighting app runs alongside.
-- Start with Windows, tray icon, restart apps that crash, and check for updates.
+- Start with Windows, tray icon, restart apps that crash, and one Check for updates that updates Flux and your apps together.
 
 ## The apps
 
@@ -37,8 +39,10 @@ Windows may show a SmartScreen warning the first time, because the setup isn't c
 - Every key can have its own effect and settings.
 
 **Ambient** (OLED screen)
-- What's playing from any player, Spotify included, with smooth scrolling, a pause icon and your choice of font.
-- An idle clock or retro animations when nothing plays, and audio visualizers, including two 3D flights through music (Descent and Terrain).
+- What's playing from any player, Spotify included, with smooth scrolling, a pause icon and your choice of font. Streaming services' names ("Prime Video: …", "… - YouTube") are left out of titles.
+- An idle clock or retro animations when nothing plays, and audio visualizers, including two 3D flights through music (Descent and Terrain) and a 3D title: the track's name (or your own text) in solid 3D letters that bounce, spin, wave, orbit and fly with the music.
+- Utility screens: system monitor, network monitor (with a download tracker), focus timer, weather, world clock, GG Sonar mixer and device batteries.
+- Status icons for Caps Lock, Num Lock, a muted mic and new notifications.
 - A volume readout when you turn the wheel, and keys to cycle through screens.
 
 ## Make your own app

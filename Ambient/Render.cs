@@ -31,7 +31,7 @@ public sealed class PixelFont : IDisposable
 
     public PixelFont(string family, int sizePx, bool bold)
     {
-        _font = new Font(family, sizePx, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+        _font = MakeFont(family, sizePx, bold);
         _measure = Graphics.FromImage(_probe);
         _rawH = (int)Math.Ceiling(_font.GetHeight()) + 4;
 
@@ -44,6 +44,26 @@ public sealed class PixelFont : IDisposable
         if (bottom < 0) { top = 0; bottom = _rawH - 1; }
         Top = top;
         Height = bottom - top + 1;
+    }
+
+    /// <summary>
+    /// The font in the wanted style, or the nearest one it has: some fonts have no bold, or no regular (an
+    /// italic-only script font), and asking for a missing style throws. Unknown or broken fonts fall back to Tahoma.
+    /// </summary>
+    private static Font MakeFont(string family, int sizePx, bool bold)
+    {
+        var want = bold ? FontStyle.Bold : FontStyle.Regular;
+        foreach (var name in new[] { family, "Tahoma", "Microsoft Sans Serif" })
+        {
+            try
+            {
+                using var ff = new FontFamily(name);
+                foreach (var style in new[] { want, FontStyle.Regular, FontStyle.Bold, FontStyle.Italic, FontStyle.Bold | FontStyle.Italic })
+                    if (ff.IsStyleAvailable(style)) return new Font(ff, sizePx, style, GraphicsUnit.Pixel);
+            }
+            catch (ArgumentException) { }
+        }
+        return new Font(FontFamily.GenericSansSerif, sizePx, want, GraphicsUnit.Pixel);
     }
 
     private (int w, bool[] px) RenderRaw(string text)
@@ -154,6 +174,16 @@ public sealed class Canvas
         }
     }
 
+    /// <summary>Takes <paramref name="amount"/> (0..1) of the pixels from another canvas, in an ordered dither: a dissolve.</summary>
+    public void MixFrom(Canvas other, double amount)
+    {
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+                if (Bayer4[(y & 3) * 4 + (x & 3)] < amount * 16) _px[y * W + x] = other._px[y * W + x];
+    }
+
+    private static readonly int[] Bayer4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
     public void Fill(int x, int y, int w, int h)
     {
         for (int yy = y; yy < y + h; yy++)
@@ -208,32 +238,44 @@ public sealed class Renderer : IDisposable
 
     private readonly Canvas _c = new();
     private Config _cfg = new();
-    private PixelFont _title = null!, _detail = null!, _clock = null!, _volLabel = null!;
+    private PixelFont _title = null!, _detail = null!, _clock = null!, _volLabel = null!, _text3d = null!;
     private string? _trackKey;
     private DateTimeOffset _changedAt;
+    private int _w = Canvas.W; // narrower while status icons take the right edge
 
     public Renderer(Config cfg) => Configure(cfg);
 
     public void Configure(Config cfg)
     {
+        // The new fonts first: if one can't be made, the old ones are still whole and in use.
+        var fonts = new[] { (cfg.Font, cfg.TitleSize, cfg.TitleBold), (cfg.Font, cfg.DetailSize, false), (cfg.Font, ClockSizePx, true),
+                            (cfg.Font, 11, true), (cfg.Text3DFont, Text3D.FontPx, true) };
+        var made = new List<PixelFont>();
+        try { foreach (var (f, size, bold) in fonts) made.Add(new PixelFont(f, size, bold)); }
+        catch { foreach (var m in made) m.Dispose(); throw; }
         _title?.Dispose();
         _detail?.Dispose();
         _clock?.Dispose();
         _volLabel?.Dispose();
+        _text3d?.Dispose();
         _cfg = cfg;
-        _title = new PixelFont(cfg.Font, cfg.TitleSize, cfg.TitleBold);
-        _detail = new PixelFont(cfg.Font, cfg.DetailSize, false);
-        _clock = new PixelFont(cfg.Font, ClockSizePx, true);
-        _volLabel = new PixelFont(cfg.Font, 11, true);
+        (_title, _detail, _clock, _volLabel, _text3d) = (made[0], made[1], made[2], made[3], made[4]);
+        var font3d = _text3d;
+        Text3D.SetFont(ch => font3d.Get(ch));
         _trackKey = null; // re-slide with the new look
     }
+
+    /// <summary>Another screen (a utility screen) showed: track info slides back in afterwards.</summary>
+    public void Interrupted() => _trackKey = "\0anim";
 
     /// <summary>Full-screen screensaver. "cycle" rotates through all of them.</summary>
     public byte[] RenderAnimation(string name, DateTimeOffset now)
     {
         _trackKey = "\0anim"; // so track info slides back in afterwards
         _c.Clear();
-        double t = now.ToUnixTimeMilliseconds() % 86_400_000 / 1000.0;
+        // Seconds since 2026: never wraps (a daily wrap made every animation jump at midnight UTC), and small
+        // enough that sin(t) etc. keep full precision for decades.
+        double t = (now.ToUnixTimeMilliseconds() - 1_767_225_600_000L) / 1000.0;
         if (name == "cycle")
             name = Animations.CycleNames[(int)(t / _cfg.AnimationCycleSeconds) % Animations.CycleNames.Length];
         Animations.Draw(name, _c, t);
@@ -288,6 +330,34 @@ public sealed class Renderer : IDisposable
         return _c.Pack();
     }
 
+    /// <summary>
+    /// A new Windows notification: a bell and the app's name on top, the title (scrolling when long) and the
+    /// start of the text below. Shown for a few seconds over the screen.
+    /// </summary>
+    public byte[] RenderNotification(Notifications.Note n, double sinceMs)
+    {
+        _trackKey = "\0anim"; // whatever was on screen slides back in afterwards
+        _c.Clear();
+        int y = 0;
+        // Bell, 7x8.
+        string[] bell = { "...#...", "..###..", ".#####.", ".#####.", ".#####.", "#######", ".......", "...#..." };
+        for (int by = 0; by < bell.Length; by++)
+            for (int bx = 0; bx < 7; bx++)
+                if (bell[by][bx] == '#') _c.Set(bx, y + by + Math.Max(0, (_detail.Height - 8) / 2));
+        string app = n.App != "" ? n.App : "Notification";
+        _c.Blit(_detail.Fit(app, Canvas.W - 11), 11, y);
+        y += _detail.Height + 2;
+        for (int x = 0; x < Canvas.W; x += 2) _c.Set(x, y - 1);
+        y += 1;
+        string title = n.Title != "" ? n.Title : n.Body;
+        string body = n.Title != "" ? n.Body : "";
+        DrawText(_title, title, 0, Canvas.W, y, 0, true, sinceMs + SlideMs);
+        y += _title.Height + 2;
+        if (body != "" && y + _detail.Height <= Canvas.H)
+            DrawText(_detail, body, 0, Canvas.W, y, 0, false, 0);
+        return _c.Pack();
+    }
+
     // Segments a..g as bits 0..6, for digits 0-9.
     private static readonly int[] SegMap = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
 
@@ -306,8 +376,9 @@ public sealed class Renderer : IDisposable
     }
 
     /// <summary>Standby screen when no player is open: big clock (colon blinks) with the date under it.</summary>
-    public byte[] RenderIdle(DateTimeOffset now)
+    public byte[] RenderIdle(DateTimeOffset now, int width = Canvas.W)
     {
+        _w = width;
         const string key = "\0idle";
         if (_trackKey != key) { _trackKey = key; _changedAt = now; }
         double since = (now - _changedAt).TotalMilliseconds;
@@ -329,19 +400,20 @@ public sealed class Renderer : IDisposable
         int used = _clock.Height + 3 + _detail.Height;
         int y = Math.Max(0, (Canvas.H - used) / 2);
         int dx = slide ? SlideOffset(since) : 0;
-        int x = (Canvas.W - clockW) / 2 + dx;
+        int x = (_w - clockW) / 2 + dx;
         _c.Blit(hours, x, y);
         if (colon) _c.Blit(colonStrip, x + hours.W + 3, y);
         _c.Blit(mins, x + hours.W + slot, y);
         if (ampm.Length > 0) _c.Blit(ampmStrip, x + hours.W + slot + mins.W + 3, y); // small, top-aligned
 
         y += _clock.Height + 3;
-        _c.Blit(date, (Canvas.W - date.W) / 2 + (slide ? SlideOffset(since - StaggerMs) : 0), y);
+        _c.Blit(date, (_w - date.W) / 2 + (slide ? SlideOffset(since - StaggerMs) : 0), y);
         return _c.Pack();
     }
 
-    public byte[] Render(Snapshot s, DateTimeOffset now)
+    public byte[] Render(Snapshot s, DateTimeOffset now, int width = Canvas.W)
     {
+        _w = width;
         if (s.TrackKey != _trackKey) { _trackKey = s.TrackKey; _changedAt = now; }
         double since = (now - _changedAt).TotalMilliseconds;
         bool slide = _cfg.Transition == "slide";
@@ -356,13 +428,13 @@ public sealed class Renderer : IDisposable
         int used = _title.Height + (hasDetail ? 2 + _detail.Height : 0) + (bar ? 6 : 0);
         int y = Math.Max(0, (Canvas.H - used) / 2);
 
-        DrawText(_title, s.Title, 0, Canvas.W, y, slide ? SlideOffset(since) : 0, _cfg.ScrollTitle, since);
+        DrawText(_title, s.Title, 0, _w, y, slide ? SlideOffset(since) : 0, _cfg.ScrollTitle, since);
         y += _title.Height + 2;
 
         if (hasDetail)
         {
             int dx = slide ? SlideOffset(since - StaggerMs) : 0;
-            int right = Canvas.W;
+            int right = _w;
 
             if (timeText.Length > 0)
             {
@@ -393,8 +465,8 @@ public sealed class Renderer : IDisposable
         {
             y += 3;
             double frac = Math.Clamp(pos / s.Length, 0, 1);
-            int fill = (int)Math.Round(Canvas.W * frac);
-            for (int x = fill; x < Canvas.W; x += 2) _c.Set(x, y + 1); // dotted track
+            int fill = (int)Math.Round(_w * frac);
+            for (int x = fill; x < _w; x += 2) _c.Set(x, y + 1); // dotted track
             _c.Fill(0, y, fill, 3);
         }
         return _c.Pack();
@@ -456,5 +528,5 @@ public sealed class Renderer : IDisposable
         ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}"
         : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
-    public void Dispose() { _title.Dispose(); _detail.Dispose(); _clock.Dispose(); }
+    public void Dispose() { _title.Dispose(); _detail.Dispose(); _clock.Dispose(); _volLabel.Dispose(); _text3d.Dispose(); }
 }

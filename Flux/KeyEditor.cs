@@ -234,6 +234,8 @@ public sealed class KeyEditor : ObservableObject, IDisposable
             // Presets are your own only: an app's effects already are its starting points.
         }
 
+        _presetRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        _presetRefresh.Tick += (_, _) => { _presetRefresh.Stop(); RefreshPresets(); };
         _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _debounce.Tick += (_, _) => { _debounce.Stop(); _ = RenderAsync(); };
         _player = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / 30) };
@@ -314,6 +316,7 @@ public sealed class KeyEditor : ObservableObject, IDisposable
     {
         _active = false;
         _debounce.Stop();
+        _presetRefresh.Stop();
         _player.Stop();
         CancelRender();
     }
@@ -349,7 +352,8 @@ public sealed class KeyEditor : ObservableObject, IDisposable
         // Any change to what a preset holds makes it a custom, unsaved layout.
         if (!_applyingPreset && _profileKeys.Contains(s.Key) && ProfileSetting is { } p && p.StringValue.Length > 0)
             p.StringValue = "";
-        if (!_applyingPreset) RefreshPresets();
+        // Matching presets re-serialises every one of them: during a drag, once things settle is enough.
+        if (!_applyingPreset) { _presetRefresh.Stop(); _presetRefresh.Start(); }
         if (_profileKeys.Contains(s.Key)) Raise(nameof(CanReset));
         if (s.Key != ProfilesKey && s.Key != _profileKey && !_applyingPreset) RequestPreview();
     }
@@ -502,7 +506,7 @@ public sealed class KeyEditor : ObservableObject, IDisposable
 
     // ---------------------------------------------------------------- preview
 
-    readonly DispatcherTimer _debounce, _player;
+    readonly DispatcherTimer _debounce, _player, _presetRefresh;
     CancellationTokenSource? _render;
     byte[][] _frames = Array.Empty<byte[]>();
     int _frameIndex;
@@ -625,8 +629,22 @@ public sealed class KeyEditor : ObservableObject, IDisposable
         CommandManager.InvalidateRequerySuggested();
     }
 
+    bool _hidden;
+    /// <summary>The window is minimized: the preview stops playing (nobody can see it) and picks up again after.</summary>
+    public bool Hidden
+    {
+        get => _hidden;
+        set
+        {
+            _hidden = value;
+            if (value) _player.Stop();
+            else if (_active && _frames.Length > 1) _player.Start();
+        }
+    }
+
     void NextFrame()
     {
+        if (_hidden) { _player.Stop(); return; }
         if (_frameIndex >= _frames.Length - 1)
         {
             if (!_loop || _frames.Length <= 1) { _player.Stop(); return; }

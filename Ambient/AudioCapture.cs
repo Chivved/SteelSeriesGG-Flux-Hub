@@ -61,7 +61,7 @@ public static class AudioCapture
                 try
                 {
                     long now = Environment.TickCount64;
-                    if (client is null || now >= nextDeviceCheck)
+                    if (now >= nextDeviceCheck)   // also while there is no device: not on every 15 ms pass
                     {
                         nextDeviceCheck = now + DeviceCheckMs;
                         en ??= CoreAudio.CreateEnumerator();

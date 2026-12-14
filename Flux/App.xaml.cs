@@ -63,7 +63,7 @@ public partial class App : Application
         };
 
         Log.Write("Started" + (args.Length > 0 ? " " + string.Join(' ', args) : ""));
-        Updater.CleanUpOld();
+        _ = System.Threading.Tasks.Task.Run(Updater.CleanUpOld);   // can wait for the old Flux to exit: not on the UI thread
         var resume = Resume.Take();
         _hub = new Hub(HubSettings.Load());
         _hub.Scan();

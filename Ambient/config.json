@@ -12,12 +12,15 @@
 
   // ---- What the screen shows ----
   // Animations: "cube", "starfield", "tunnel", "wave", "plasma", "dots", or "cycle" (rotates through those).
-  // Audio visualizers (react to whatever your PC is playing; not part of "cycle"): "spectrum", "hifi", "descent" (a 3D wormhole flight), "terrain" (a 3D valley flight).
-  // While music plays: "info" (title/artist/time), "clock" or an animation.
+  // Audio visualizers (react to whatever your PC is playing; not part of "cycle"): "spectrum", "hifi", "descent" (a 3D wormhole flight), "terrain" (a 3D valley flight),
+  // "text3d" (the track title in solid 3D letters that move with the music; shows the time when idle).
+  // Utility screens: "system" (CPU/GPU/RAM monitor), "network", "focus" (Pomodoro/stopwatch/countdown),
+  // "weather", "worldclock", "sonar" (GG Sonar's mixer), "battery" (wireless devices). Their settings are under "Utility screens" below.
+  // While music plays: "info" (title/artist/time), "clock", a utility screen or an animation.
   "playingScreen": "info",
   // With an animation while playing: show the track info for this many seconds on each new song first (0 = never).
   "infoOnTrackChangeSeconds": 0,
-  // When idle: "clock" or an animation.
+  // When idle: "clock", a utility screen or an animation.
   "idleScreen": "clock",
   // How long each animation runs when set to "cycle".
   "animationCycleSeconds": 15,
@@ -69,6 +72,8 @@
   // Hotkeys F13-F24. screen: "playing" or "idle". action: "next" / "previous" step that screen within its
   // type (playingCategory / idleCategory below); "next category" / "previous category" switch the type
   // (aio = every screen, utility = track info and clock, animated, visualizer) and briefly show its name.
+  // Focus timer actions (any screen): "timer start/pause", "timer reset", "timer skip" (Pomodoro: next phase),
+  // "timer mode" (Pomodoro -> stopwatch -> countdown).
   // Most keyboards don't have F13-F24: in SteelSeries GG, bind SteelSeries key + any keys to send them.
   "keybinds": [
     { "key": "F13", "screen": "playing", "action": "next" },
@@ -77,5 +82,111 @@
     { "key": "F16", "screen": "playing", "action": "previous category" }
   ],
   "playingCategory": "aio",
-  "idleCategory": "aio"
+  "idleCategory": "aio",
+
+  // ---- Utility screens ----
+  // Temperatures on the system monitor and weather: "auto" (Windows' region), "celsius" or "fahrenheit".
+  "temperatureUnit": "auto",
+
+  // System monitor. "bars" = a row per stat, "graphs" = tiles with the last minute as a graph.
+  "systemLayout": "bars",
+  // Up to four stats: "cpu", "gpu", "ram", "vram", "fps" or "none".
+  // fps needs RivaTuner Statistics Server (comes with MSI Afterburner) running; it shows the game in front.
+  "systemSlot1": "cpu",
+  "systemSlot2": "gpu",
+  "systemSlot3": "ram",
+  "systemSlot4": "vram",
+  // GPU temperature comes from the graphics driver. CPU temperature needs HWiNFO running with
+  // "Shared Memory Support" on (Windows has no driver-free way to read it).
+  "systemShowTemps": true,
+  // RAM and VRAM: "percent" (how full) or "gb" (gigabytes in use).
+  "systemMemoryUnit": "percent",
+
+  // Network monitor: speeds from Windows' own adapter counters (no packets are looked at).
+  // "graph", "numbers" or "downloads" (a download tracker: size, time and speed of the current or last download);
+  // "bytes" (MB/s) or "bits" (Mb/s).
+  "networkLayout": "graph",
+  "networkUnit": "bytes",
+  // An ordinary ping every 2 s while the screen shows.
+  "networkShowPing": true,
+  // "1.1.1.1" (Cloudflare), "8.8.8.8" (Google), "9.9.9.9" (Quad9) or "router" (your own router).
+  "networkPingHost": "1.1.1.1",
+  // "auto" = the adapter your internet goes through, or one picked in Flux (from detected.json).
+  "networkAdapter": "auto",
+
+  // 3D title ("text3d"): "auto" (takes turns), "spin" (a word at a time, flipping to the next), "wave" (marches
+  // across in a 3D wave), "orbit" (on a turning carousel) or "fly" (words fly in and rush past).
+  "text3dMode": "auto",
+  // What it spells: "title", "artist", "title + artist" or "custom" (your own text, below, whether music plays or not).
+  "text3dText": "title",
+  "text3dCustomText": "",
+  // The letters are built from this font (bold). Chunky ones like "Verdana", "Arial Black" or "Impact" make solid letters.
+  "text3dFont": "Tahoma",
+
+  // Focus timer: "pomodoro", "stopwatch" or "countdown". Start, pause and reset it from Flux (under the screen
+  // picker) or, optionally, with the timer hotkeys above.
+  "focusMode": "pomodoro",
+  "pomodoroWorkMinutes": 25,
+  "pomodoroShortBreakMinutes": 5,
+  "pomodoroLongBreakMinutes": 15,
+  "pomodoroSessions": 4,
+  // false = wait for the start key after each phase.
+  "pomodoroAutoStart": true,
+  "countdownMinutes": 10,
+  // When a phase or countdown ends, flash it over any screen for this many seconds (0 = off).
+  "focusAlertSeconds": 5,
+
+  // Weather from Open-Meteo (free, no account). Flux's place search saves "Name, Region, CC @lat,lon";
+  // you can also write a city ("Chicago", "Paris, France") or "latitude, longitude".
+  "weatherLocation": "",
+  // "now", "hours", "days" or "cycle" (all three in turn, weatherCycleSeconds each).
+  "weatherView": "cycle",
+  "weatherCycleSeconds": 8,
+  // "auto", "km/h", "mph" or "m/s".
+  "weatherWindUnit": "auto",
+  // Only fetched while the weather screen shows.
+  "weatherRefreshMinutes": 15,
+
+  // World clock: up to three IANA time zones (e.g. "America/Chicago", "Europe/Paris"), each with an optional name.
+  "worldClocks": [
+    { "zone": "America/New_York", "name": "" },
+    { "zone": "Europe/London", "name": "" },
+    { "zone": "Asia/Tokyo", "name": "" }
+  ],
+  // "list" = every place on its own line, "big" = one place at a time, large, worldClockCycleSeconds each.
+  "worldClockLayout": "list",
+  "worldClockCycleSeconds": 5,
+
+  // Sonar mixer (needs SteelSeries GG with Sonar on): which channels show, and ChatMix along the bottom.
+  "sonarShowMaster": false,
+  "sonarShowGame": true,
+  "sonarShowChat": true,
+  "sonarShowMedia": true,
+  "sonarShowAux": false,
+  "sonarShowMic": true,
+  "sonarShowChatMix": true,
+  // In Sonar's streamer mode: "streaming" (what viewers hear) or "monitoring" (what you hear).
+  "sonarStreamerMix": "streaming",
+
+  // Battery: Bluetooth devices that report a battery to Windows, Logitech wireless devices, and SteelSeries Arctis wireless headsets.
+  // Pick devices in Flux (from what Ambient found; listed in detected.json). Empty = all of them.
+  "batteryDevices": [],
+  "batteryShowOff": true,
+
+  // ---- Status icons ----
+  // Small icons on the right of track info, the clock and the utility screens, which make room for them
+  // only while one is lit.
+  "statusCapsLock": true,
+  "statusNumLock": false,
+  // Windows' default recording device muted (and Sonar's Mic channel, with statusMicSonar).
+  "statusMic": true,
+  "statusMicSonar": true,
+  // New Windows notifications: a bell while they wait in the notification center, and a pop-up.
+  // "notificationApps": pick apps in Flux (ones that have sent a notification). Empty = every app.
+  "notifications": false,
+  "notificationApps": [],
+  "notificationPopup": true,
+  "notificationPopupSeconds": 5,
+  // Also show icons and pop-ups over animations and visualizers (off keeps them clean).
+  "statusOverAllScreens": false
 }

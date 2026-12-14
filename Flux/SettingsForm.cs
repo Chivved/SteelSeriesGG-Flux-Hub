@@ -13,7 +13,13 @@ using System.Windows.Input;
 namespace Flux;
 
 /// <summary>Raw: an "x-hidden" object or array that no row edits (e.g. a key editor's per-key map), kept as JSON.</summary>
-public enum SettingKind { Toggle, Choice, Slider, Number, Text, Font, List, Color, Reset, Raw }
+public enum SettingKind { Toggle, Choice, Slider, Number, Text, Font, List, Color, Reset, Raw, Buttons, Place }
+
+/// <summary>One button of an "x-action": "buttons" row: sends its command to the app (command.txt).</summary>
+public sealed record CommandButton(string Label, string Icon, string Command, ICommand Run)
+{
+    public bool HasIcon => Icon.Length > 0;
+}
 
 /// <summary>One setting from config.schema.json, with its value from config.json.</summary>
 public sealed class SettingVM : ObservableObject
@@ -47,6 +53,35 @@ public sealed class SettingVM : ObservableObject
         catch { return Array.Empty<string>(); }
     });
     public static IReadOnlyList<string> FontNames => Fonts.Value;
+
+    /// <summary>
+    /// Fonts that stay crisp on a 128x40 screen drawn without smoothing: Windows' screen fonts (hinted for
+    /// small sizes), a few chunky ones that read well as 3D letters, and pixel fonts if you've installed any.
+    /// </summary>
+    static readonly string[] Recommended =
+    {
+        "Tahoma", "Verdana", "Segoe UI", "Microsoft Sans Serif", "Arial", "Trebuchet MS", "Bahnschrift",
+        "Lucida Console", "Consolas", "Arial Black", "Impact", "Segoe UI Black",
+        "Press Start 2P", "Silkscreen", "Pixelify Sans", "VT323", "Tiny5", "Pixel Operator", "Monocraft", "Jersey 10",
+    };
+
+    public sealed record FontChoice(string Name, string Group)
+    {
+        public override string ToString() => Name;   // what the editable box shows
+    }
+
+    /// <summary>Installed fonts for the font dropdowns: the recommended ones first, under their own heading.</summary>
+    public static System.ComponentModel.ICollectionView FontChoices => FontView.Value;
+    static readonly Lazy<System.ComponentModel.ICollectionView> FontView = new(() =>
+    {
+        var installed = new HashSet<string>(Fonts.Value, StringComparer.OrdinalIgnoreCase);
+        var best = Recommended.Where(installed.Contains).Select(n => Fonts.Value.First(f => string.Equals(f, n, StringComparison.OrdinalIgnoreCase))).ToList();
+        var items = best.OrderBy(n => n).Select(n => new FontChoice(n, "Best on the screen"))
+            .Concat(Fonts.Value.Except(best).Select(n => new FontChoice(n, "Other installed fonts"))).ToList();
+        var view = new System.Windows.Data.ListCollectionView(items);
+        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(FontChoice.Group)));
+        return view;
+    });
 
     SettingVM(string key, JsonObject p, SettingKind kind, int index)
     {
@@ -94,6 +129,13 @@ public sealed class SettingVM : ObservableObject
         IsSub = p["x-sub"] is JsonValue sub && sub.TryGetValue(out bool isSub) && isSub;
         ResetKeys = p["x-keys"] is JsonArray keys ? keys.Select(n => Str(n) ?? "").ToList() : new List<string>();
         ResetCommand = new RelayCommand(_ => ResetRequested?.Invoke(this));
+        // "x-action": "buttons" + "x-buttons": [{ "label", "icon", "command" }]: buttons that send a command to the app.
+        if (p["x-buttons"] is JsonArray buttons)
+            foreach (var b in buttons.OfType<JsonObject>())
+            {
+                string cmd = Str(b["command"]) ?? "";
+                Buttons.Add(new CommandButton(Str(b["label"]) ?? cmd, Str(b["icon"]) ?? "", cmd, new RelayCommand(_ => CommandRequested?.Invoke(cmd))));
+            }
         // "x-show-when": { "otherKey": ["value", ...] }: shown only while every listed setting has one of its values.
         // A list of such objects: shown while any one of them holds (e.g. playing OR idle screen is "cycle").
         var whens = p["x-show-when"] switch
@@ -172,6 +214,19 @@ public sealed class SettingVM : ObservableObject
     /// <summary>"x-sub": a setting that belongs to the one above it (e.g. an effect's colours): drawn indented.</summary>
     public bool IsSub { get; }
 
+    /// <summary>"x-action": "buttons": the row's buttons, and the event that sends one's command.</summary>
+    public List<CommandButton> Buttons { get; } = new();
+    public event Action<string>? CommandRequested;
+
+    /// <summary>"x-format": "place": the saved text without its "@lat,lon" tail, for showing.</summary>
+    public string PlaceText => _str.Contains('@') ? _str[.._str.LastIndexOf('@')].Trim() : _str.Length > 0 ? _str : "None yet";
+    public ICommand PickPlaceCommand => new RelayCommand(_ =>
+    {
+        var owner = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(w => w.IsVisible);
+        var w = new PlaceWindow(_str) { Owner = owner };
+        if (w.ShowDialog() == true && w.Picked is string picked) StringValue = picked;
+    });
+
     /// <summary>"x-action": "reset": the settings this button puts back to their defaults ("x-keys").</summary>
     public IReadOnlyList<string> ResetKeys { get; }
     public ICommand ResetCommand { get; }
@@ -234,6 +289,8 @@ public sealed class SettingVM : ObservableObject
         SettingKind? kind = type switch
         {
             _ when Str(p["x-action"]) == "reset" => SettingKind.Reset, // a button, not a value: resets "x-keys"
+            _ when Str(p["x-action"]) == "buttons" => SettingKind.Buttons, // buttons that send commands to the app
+            "string" when Str(p["x-format"]) == "place" => SettingKind.Place,
             "boolean" => SettingKind.Toggle,
             "string" when hasEnum => SettingKind.Choice,
             "string" when Str(p["x-format"]) == "color" => SettingKind.Color,
@@ -241,7 +298,7 @@ public sealed class SettingVM : ObservableObject
             "string" => SettingKind.Text,
             "integer" or "number" => hasRange ? SettingKind.Slider : SettingKind.Number,
             "array" when p["items"]?["properties"] is JsonObject ip && ip.Count > 0
-                         && ip.All(f => f.Value?["enum"] is JsonArray) => SettingKind.List,
+                         && ip.All(f => f.Value?["enum"] is JsonArray || Str(f.Value?["type"]) == "string") => SettingKind.List,
             _ when hasEnum => SettingKind.Choice,
             // Hidden objects/arrays (e.g. "keyEffects", "profiles"): kept as JSON for code like the key editor.
             "object" or "array" when p["x-hidden"] is JsonValue h && h.TryGetValue(out bool hidden) && hidden => SettingKind.Raw,
@@ -263,8 +320,10 @@ public sealed class SettingVM : ObservableObject
         get => _str;
         set
         {
-            if (value is null && HasCategories) return; // the option box sends null while its list is swapped
+            // A dropdown sends null while its list is swapped or reloaded: never save that as a choice.
+            if (value is null && (HasCategories || Kind == SettingKind.Choice)) return;
             if (!Set(ref _str, value ?? "")) return;
+            if (Kind == SettingKind.Place) Raise(nameof(PlaceText));
             if (HasCategories) { Raise(nameof(Category)); Raise(nameof(CategoryOptions)); }
             if (_optionDescriptions != null) Raise(nameof(DescriptionText));
             Changed?.Invoke(this);
@@ -305,6 +364,7 @@ public sealed class SettingVM : ObservableObject
 
     void Assign(JsonNode? node)
     {
+        _rawCanon = null;
         switch (Kind)
         {
             case SettingKind.Toggle:
@@ -318,6 +378,7 @@ public sealed class SettingVM : ObservableObject
                     ?? Options.FirstOrDefault() ?? want;
                 break;
             case SettingKind.Text:
+            case SettingKind.Place:
             case SettingKind.Font:
             case SettingKind.Color:
                 _str = Str(node) ?? Str(_default) ?? "";
@@ -329,6 +390,7 @@ public sealed class SettingVM : ObservableObject
                 Raise(nameof(HasRows)); Raise(nameof(NoRows)); Raise(nameof(CanAdd));
                 break;
             case SettingKind.Reset:
+            case SettingKind.Buttons:
                 break;
             case SettingKind.Raw:
                 _raw = (node ?? _default)?.DeepClone();
@@ -360,16 +422,17 @@ public sealed class SettingVM : ObservableObject
     string Canonical() => Kind switch
     {
         SettingKind.Toggle => _bool ? "true" : "false",
-        SettingKind.Choice or SettingKind.Text or SettingKind.Font or SettingKind.Color => _str,
+        SettingKind.Choice or SettingKind.Text or SettingKind.Font or SettingKind.Color or SettingKind.Place => _str,
         SettingKind.List => ToJson().ToJsonString(),
-        SettingKind.Reset => "",
-        SettingKind.Raw => _raw?.ToJsonString() ?? "null",
+        SettingKind.Reset or SettingKind.Buttons => "",
+        SettingKind.Raw => _rawCanon ??= _raw?.ToJsonString() ?? "null",   // big (key effects, presets): cached until it changes
         _ => _num.ToString("R", CultureInfo.InvariantCulture),
     };
 
     // ---- for code that edits settings directly (the key editor) ----
 
     JsonNode? _raw;
+    string? _rawCanon;
 
     /// <summary>A Raw setting's JSON (an object or array). Setting it counts as an edit.</summary>
     public JsonNode? RawValue
@@ -378,6 +441,7 @@ public sealed class SettingVM : ObservableObject
         set
         {
             _raw = value?.DeepClone();
+            _rawCanon = null;
             Raise();
             Changed?.Invoke(this);
         }
@@ -395,10 +459,10 @@ public sealed class SettingVM : ObservableObject
     internal string CanonicalOf(JsonNode? node)
     {
         if (Kind == SettingKind.List) return node?.ToJsonString() ?? "";
-        var keep = (_bool, _str, _num, _raw);
+        var keep = (_bool, _str, _num, _raw, _rawCanon);
         Assign(node);
         string c = Canonical();
-        (_bool, _str, _num, _raw) = keep;
+        (_bool, _str, _num, _raw, _rawCanon) = keep;
         return c;
     }
 
@@ -408,7 +472,7 @@ public sealed class SettingVM : ObservableObject
     {
         SettingKind.Raw => _raw?.DeepClone() ?? _default?.DeepClone() ?? new JsonObject(),
         SettingKind.Toggle => JsonValue.Create(_bool),
-        SettingKind.Choice or SettingKind.Text or SettingKind.Font or SettingKind.Color => JsonValue.Create(_str),
+        SettingKind.Choice or SettingKind.Text or SettingKind.Font or SettingKind.Color or SettingKind.Place => JsonValue.Create(_str),
         SettingKind.List => new JsonArray(Rows.Select(r => (JsonNode)r.ToJson()).ToArray()),
         SettingKind.Reset => JsonValue.Create(""), // never saved: a button is never dirty
         _ when IsInteger => JsonValue.Create((long)Math.Round(_num)),
@@ -417,7 +481,7 @@ public sealed class SettingVM : ObservableObject
 
     internal static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue(out string? s) ? s : null;
     // Any JSON number: parsed ones and ones made in code (e.g. JsonValue<int> from ToJson, kept in a saved preset).
-    static double? Num(JsonNode? n) =>
+    internal static double? Num(JsonNode? n) =>
         n is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.Number
         && double.TryParse(v.ToJsonString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
     static bool? Bool(JsonNode? n) => n is JsonValue v && v.TryGetValue(out bool b) ? b : null;
@@ -428,6 +492,47 @@ public sealed class SettingVM : ObservableObject
 /// options by another column's value, e.g. { "target": { "playing": [...], "idle": [...] } };
 /// <c>x-unique</c> makes new rows start at a value no other row uses.
 /// </summary>
+/// <summary>
+/// "x-options-from": "name" on a string setting or a list column: a dropdown of what the app detected on this PC,
+/// read from detected.json next to the app ({ "name": ["option", ...] }). The schema's own "enum" comes first
+/// (e.g. "auto"), then what was detected, then whatever config.json holds now (so a device that's off right now
+/// stays selectable). Nobody has to guess what to type.
+/// </summary>
+static class DetectedOptions
+{
+    public const string FileName = "detected.json";
+
+    public static void Apply(JsonObject props, string dir, string configPath)
+    {
+        JsonObject? detected = null, config = null;
+        try
+        {
+            string f = Path.Combine(dir, FileName);
+            if (File.Exists(f)) detected = JsonNode.Parse(File.ReadAllText(f)) as JsonObject;
+        }
+        catch { }
+        try { if (File.Exists(configPath)) config = ConfigFile.Read(configPath); } catch { }
+        foreach (var (key, node) in props)
+        {
+            if (node is not JsonObject p) continue;
+            if (SettingVM.Str(p["x-options-from"]) is string from)
+                Merge(p, detected?[from], new[] { SettingVM.Str(config?[key]) });
+            if (p["items"]?["properties"] is JsonObject cols)
+                foreach (var (col, cn) in cols)
+                    if (cn is JsonObject c && SettingVM.Str(c["x-options-from"]) is string cfrom)
+                        Merge(c, detected?[cfrom], (config?[key] as JsonArray)?.Select(r => SettingVM.Str(r?[col])) ?? Enumerable.Empty<string?>());
+        }
+    }
+
+    static void Merge(JsonObject p, JsonNode? found, IEnumerable<string?> saved)
+    {
+        var list = (p["enum"] as JsonArray)?.Select(SettingVM.Str).OfType<string>().ToList() ?? new List<string>();
+        foreach (var s in (found as JsonArray ?? new JsonArray()).Select(SettingVM.Str).Concat(saved))
+            if (!string.IsNullOrWhiteSpace(s) && !list.Contains(s, StringComparer.OrdinalIgnoreCase)) list.Add(s);
+        p["enum"] = new JsonArray(list.Select(s => (JsonNode?)JsonValue.Create(s)).ToArray());
+    }
+}
+
 public sealed class ListFieldDef
 {
     public string Key { get; }
@@ -436,6 +541,10 @@ public sealed class ListFieldDef
     public string? Default { get; }
     public bool Unique { get; }
     public string? WhenKey { get; }
+    /// <summary>A column without "enum": typed text (e.g. an optional name), not a dropdown.</summary>
+    public bool IsText { get; }
+    public bool IsChoice => !IsText;
+    public int MaxLength { get; }
     readonly Dictionary<string, List<string>> _when = new(StringComparer.OrdinalIgnoreCase);
 
     public ListFieldDef(string key, JsonObject p)
@@ -445,6 +554,8 @@ public sealed class ListFieldDef
         Options = (p["enum"] as JsonArray ?? new JsonArray()).Select(n => SettingVM.Str(n) ?? "").ToList();
         Default = SettingVM.Str(p["default"]);
         Unique = p["x-unique"] is JsonValue u && u.TryGetValue(out bool b) && b;
+        IsText = p["enum"] is not JsonArray;
+        MaxLength = (int)(SettingVM.Num(p["maxLength"]) ?? 0);
         if (p["x-enum-when"] is JsonObject w && w.FirstOrDefault() is var (whenKey, map) && map is JsonObject m)
         {
             WhenKey = whenKey;
@@ -504,6 +615,7 @@ public sealed class ListCellVM : ObservableObject
         set
         {
             if (value is null || value == _value) return;   // the ComboBox sends null while its list is swapped
+            if (Def.IsText && Def.MaxLength > 0 && value.Length > Def.MaxLength) value = value[..Def.MaxLength];
             _value = value;
             Raise();
             _row.CellChanged(this);
@@ -528,7 +640,7 @@ public sealed class ListCellVM : ObservableObject
         Raise(nameof(Value));
     }
 
-    string Pick(string? want) =>
+    string Pick(string? want) => Def.IsText ? (want ?? Def.Default ?? "") :
         _options.FirstOrDefault(o => string.Equals(o, want, StringComparison.OrdinalIgnoreCase))
         ?? _options.FirstOrDefault(o => o == Def.Default) ?? _options.FirstOrDefault() ?? "";
 }
@@ -698,11 +810,13 @@ public sealed class AppSettingsForm : ObservableObject
                     new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
                 if (schema?["properties"] is JsonObject props)
                 {
+                    DetectedOptions.Apply(props, App.Dir, App.ConfigPath);
                     int i = 0;
                     foreach (var (key, node) in props)
                         if (node is JsonObject p && SettingVM.Create(key, p, i++) is SettingVM s)
                         {
                             s.Changed += OnSettingChanged;
+                            s.CommandRequested += SendCommand;
                             s.ResetRequested += r =>
                             {
                                 foreach (var k in r.ResetKeys)
@@ -743,7 +857,11 @@ public sealed class AppSettingsForm : ObservableObject
         if (File.Exists(App.ConfigPath))
         {
             try { config = ConfigFile.Read(App.ConfigPath); }
-            catch (Exception ex) { Say("config.json can't be read right now (" + ex.Message + "). Showing defaults.", true); }
+            catch (Exception ex)
+            {
+                Say("config.json can't be read right now (" + ex.Message + "). Showing defaults.", true);
+                _configStamp = DateTime.MinValue;   // try again next second, not only once the file changes again
+            }
         }
         foreach (var s in _all) s.Load(config?[s.Key]);
         foreach (var s in _all.Where(s => s.CategorySource != null)) s.RefreshCategory(); // its kind may have loaded after it
@@ -771,7 +889,8 @@ public sealed class AppSettingsForm : ObservableObject
     }
 
     DateTime _appStamp;
-    DateTime AppStamp() => new(Math.Max(Stamp(App.SchemaPath).Ticks, Stamp(App.ExePath).Ticks), DateTimeKind.Utc);
+    // detected.json too: what the app found on this PC (devices, adapters...) fills dropdowns ("x-options-from").
+    DateTime AppStamp() => new(new[] { Stamp(App.SchemaPath).Ticks, Stamp(App.ExePath).Ticks, Stamp(Path.Combine(App.Dir, DetectedOptions.FileName)).Ticks }.Max(), DateTimeKind.Utc);
 
     /// <summary>Selects a tab by name (e.g. after Flux restarted on this page).</summary>
     public void SelectGroupNamed(string name)
@@ -842,6 +961,18 @@ public sealed class AppSettingsForm : ObservableObject
     }
 
     static DateTime Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+
+    /// <summary>"x-action": "buttons": hands the command to the app as a line in command.txt next to its exe.</summary>
+    void SendCommand(string command)
+    {
+        if (!App.IsRunning) { Say($"{App.DisplayName} isn't running. Turn it on to use this.", true); return; }
+        try
+        {
+            File.AppendAllText(Path.Combine(App.Dir, "command.txt"), command + Environment.NewLine);
+            Say(null);
+        }
+        catch (Exception ex) { Say("Couldn't send that: " + ex.Message, true); }
+    }
 }
 
 /// <summary>Picks the control for a setting row.</summary>
@@ -856,6 +987,8 @@ public sealed class SettingControlSelector : DataTemplateSelector
     public DataTemplate? Font { get; set; }
     public DataTemplate? Color { get; set; }
     public DataTemplate? Reset { get; set; }
+    public DataTemplate? Buttons { get; set; }
+    public DataTemplate? Place { get; set; }
 
     public override DataTemplate? SelectTemplate(object item, DependencyObject container) => (item as SettingVM)?.Kind switch
     {
@@ -867,8 +1000,130 @@ public sealed class SettingControlSelector : DataTemplateSelector
         SettingKind.Font => Font,
         SettingKind.Color => Color,
         SettingKind.Reset => Reset,
+        SettingKind.Buttons => Buttons,
+        SettingKind.Place => Place,
         _ => null,
     };
+}
+
+/// <summary>
+/// A tab's content: an icon and a name side by side. In a crowded strip (TabStrip.Compact) only the selected tab
+/// keeps its name; the others show just their icon (the name is the tooltip).
+/// </summary>
+public sealed class IconOrLabel : Panel
+{
+    public static readonly DependencyProperty SelectedProperty = DependencyProperty.Register(nameof(Selected), typeof(bool), typeof(IconOrLabel),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure, (d, _) => TabStrip.Remeasure(d)));
+    public bool Selected { get => (bool)GetValue(SelectedProperty); set => SetValue(SelectedProperty, value); }
+
+    bool _iconOnly;
+
+    /// <summary>Icon + gap + name, unclipped.</summary>
+    public double NaturalWidth { get; private set; }
+
+    protected override Size MeasureOverride(Size available)
+    {
+        var icon = InternalChildren.Count > 0 ? InternalChildren[0] : null;
+        var label = InternalChildren.Count > 1 ? InternalChildren[1] : null;
+        var inf = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        icon?.Measure(inf);
+        label?.Measure(inf);
+        double iw = icon?.Visibility == Visibility.Visible ? icon.DesiredSize.Width : 0, lw = label?.DesiredSize.Width ?? 0;
+        double h = Math.Max(icon?.DesiredSize.Height ?? 0, label?.DesiredSize.Height ?? 0);
+        NaturalWidth = iw + lw;
+        _iconOnly = iw > 0 && TabStrip.GetCompact(this) && !Selected;
+        if (_iconOnly) return new Size(Math.Max(0, iw - 8), h); // the icon's right margin isn't needed alone
+        return new Size(Math.Min(NaturalWidth, available.Width), h);
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        var icon = InternalChildren.Count > 0 ? InternalChildren[0] : null;
+        var label = InternalChildren.Count > 1 ? InternalChildren[1] : null;
+        double iw = icon?.Visibility == Visibility.Visible ? icon.DesiredSize.Width : 0;
+        if (_iconOnly)
+        {
+            icon?.Arrange(new Rect(0, 0, iw, final.Height));
+            label?.Arrange(new Rect(0, 0, 0, 0));
+        }
+        else
+        {
+            icon?.Arrange(new Rect(0, 0, iw, final.Height));
+            label?.Arrange(new Rect(iw, 0, Math.Max(0, final.Width - iw), final.Height));
+        }
+        return final;
+    }
+}
+
+/// <summary>
+/// A row of tabs. When every name fits, the tabs share the width evenly. When they don't, the strip goes compact:
+/// the selected tab gets room for its icon and name, and the rest share what's left, icon only. Nothing spills over.
+/// </summary>
+public sealed class TabStrip : Panel
+{
+    public static readonly DependencyProperty CompactProperty = DependencyProperty.RegisterAttached("Compact", typeof(bool), typeof(TabStrip),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsMeasure));
+    public static bool GetCompact(DependencyObject d) => (bool)d.GetValue(CompactProperty);
+    public static void SetCompact(DependencyObject d, bool v) => d.SetValue(CompactProperty, v);
+
+    const double Chrome = 20; // a tab's own margins around its content
+
+    internal static void Remeasure(DependencyObject d)
+    {
+        for (var p = d; p != null; p = System.Windows.Media.VisualTreeHelper.GetParent(p))
+            if (p is TabStrip t) { t.InvalidateMeasure(); return; }
+    }
+
+    static IconOrLabel? Content(DependencyObject d)
+    {
+        if (d is IconOrLabel i) return i;
+        for (int k = 0; k < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); k++)
+            if (Content(System.Windows.Media.VisualTreeHelper.GetChild(d, k)) is { } f) return f;
+        return null;
+    }
+
+    double[] _widths = Array.Empty<double>();
+
+    protected override Size MeasureOverride(Size available)
+    {
+        int n = InternalChildren.Count;
+        if (n == 0) return new Size(0, 0);
+        double w = double.IsInfinity(available.Width) ? 10000 : available.Width;
+        // Natural widths, measured wide open.
+        foreach (UIElement c in InternalChildren) c.Measure(new Size(double.PositiveInfinity, available.Height));
+        var parts = InternalChildren.Cast<UIElement>().Select(c => Content(c)).ToArray();
+        double widest = parts.Max(p => p?.NaturalWidth ?? 0) + Chrome;
+        bool compact = widest * n > w;
+        SetCompact(this, compact);
+        _widths = new double[n];
+        if (!compact) for (int i = 0; i < n; i++) _widths[i] = w / n;
+        else
+        {
+            int sel = Array.FindIndex(parts, p => p?.Selected == true);
+            double selW = sel >= 0 ? Math.Min(parts[sel]!.NaturalWidth + Chrome, w * 0.5) : 0;
+            double rest = n - (sel >= 0 ? 1 : 0) > 0 ? (w - selW) / (n - (sel >= 0 ? 1 : 0)) : 0;
+            for (int i = 0; i < n; i++) _widths[i] = i == sel ? selW : rest;
+        }
+        double h = 0;
+        for (int i = 0; i < n; i++)
+        {
+            InternalChildren[i].Measure(new Size(_widths[i], available.Height));
+            h = Math.Max(h, InternalChildren[i].DesiredSize.Height);
+        }
+        return new Size(w, h);
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        double x = 0, scale = _widths.Sum() is double sum && sum > 0 ? final.Width / sum : 1;
+        for (int i = 0; i < InternalChildren.Count && i < _widths.Length; i++)
+        {
+            double cw = _widths[i] * scale;
+            InternalChildren[i].Arrange(new Rect(x, 0, cw, final.Height));
+            x += cw;
+        }
+        return final;
+    }
 }
 
 /// <summary>Indents sub-settings ("x-sub") under the setting they belong to.</summary>

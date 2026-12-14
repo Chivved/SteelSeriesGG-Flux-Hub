@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -33,10 +34,16 @@ sealed class Tray : IDisposable
         return new Icon(s, SystemInformation.SmallIconSize);
     }
 
+    Font? _bold;
+
     void Build()
     {
+        // The menu is rebuilt on every right-click: dispose the old items rather than leave them for the finalizer.
+        var old = _menu.Items.Cast<ToolStripItem>().ToList();
         _menu.Items.Clear();
-        var open = new ToolStripMenuItem("Open Flux", null, (_, _) => _app.ShowMain()) { Font = new Font(_menu.Font, FontStyle.Bold), ForeColor = Fore };
+        foreach (var item in old) item.Dispose();
+        _bold ??= new Font(_menu.Font, FontStyle.Bold);
+        var open = new ToolStripMenuItem("Open Flux", null, (_, _) => _app.ShowMain()) { Font = _bold, ForeColor = Fore };
         _menu.Items.Add(open);
         _menu.Items.Add(new ToolStripSeparator());
 

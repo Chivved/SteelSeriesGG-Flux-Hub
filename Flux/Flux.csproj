@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\Flux.ico</ApplicationIcon>
     <Product>Flux</Product>
     <Description>Hub for your SteelSeries screen and lighting apps</Description>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Sits in the tray while gaming: no background GC thread; English-only resources. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

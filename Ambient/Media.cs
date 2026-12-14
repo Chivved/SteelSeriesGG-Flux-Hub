@@ -41,69 +41,108 @@ public class MediaTracker
 
     public static bool IsSpotify(string id) => id.Contains("spotify", StringComparison.OrdinalIgnoreCase);
 
+    // A read that hangs is abandoned and a new one started (Program), so two can be running at once: the shared
+    // bookkeeping below is locked, and a read that a newer one has overtaken doesn't write what it found.
+    private readonly object _gate = new();
+    private int _generation;
+
     public async Task<Snapshot?> GetSnapshotAsync()
     {
+        int gen = Interlocked.Increment(ref _generation);
         var now = DateTime.UtcNow;
         var sessions = _mgr.GetSessions().ToList();
         var playing = new List<GlobalSystemMediaTransportControlsSession>();
         var seen = new HashSet<string>();
+        var states = new List<(string id, bool playing)>();
+        var ids = new Dictionary<GlobalSystemMediaTransportControlsSession, string>();
 
+        // Asking the players can hang: done outside the lock.
         foreach (var s in sessions)
         {
-            string id;
-            bool isPlaying;
             try
             {
-                id = s.SourceAppUserModelId;
-                isPlaying = s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                string id = s.SourceAppUserModelId;
+                bool isPlaying = s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                states.Add((id, isPlaying));
+                ids[s] = id;
+                seen.Add(id);
+                if (isPlaying) playing.Add(s);
             }
-            catch { continue; } // session closed while we were reading it
-            seen.Add(id);
-            if (isPlaying) { playing.Add(s); _playingSince.TryAdd(id, now); }
-            else _playingSince.Remove(id);
+            catch { } // session closed while we were reading it
         }
-        // Forget players that closed, so a reopened one doesn't keep an old "started playing" time.
-        foreach (var gone in _playingSince.Keys.Where(k => !seen.Contains(k)).ToList()) _playingSince.Remove(gone);
 
         GlobalSystemMediaTransportControlsSession? chosen;
-        if (playing.Count > 0)
+        string chosenId;
+        lock (_gate)
         {
-            chosen = (Config.PreferSpotify ? playing.FirstOrDefault(s => IsSpotify(SafeId(s) ?? "")) : null)
-                     // otherwise: whatever started playing most recently (ties keep the current one)
-                     ?? playing.OrderByDescending(s => _playingSince.GetValueOrDefault(SafeId(s) ?? ""))
-                               .ThenByDescending(s => SafeId(s) == _lastId)
-                               .First();
-            _lastPlayingAt = now;
+            if (gen != Volatile.Read(ref _generation)) return null;   // overtaken: its answer is thrown away anyway
+            foreach (var (id, isPlaying) in states)
+            {
+                if (isPlaying) _playingSince.TryAdd(id, now);
+                else _playingSince.Remove(id);
+            }
+            // Forget players that closed, so a reopened one doesn't keep an old "started playing" time.
+            foreach (var gone in _playingSince.Keys.Where(k => !seen.Contains(k)).ToList()) _playingSince.Remove(gone);
+
+            string Id(GlobalSystemMediaTransportControlsSession x) => ids.GetValueOrDefault(x, "");
+            if (playing.Count > 0)
+            {
+                chosen = (Config.PreferSpotify ? playing.FirstOrDefault(x => IsSpotify(Id(x))) : null)
+                         // otherwise: whatever started playing most recently (ties keep the current one)
+                         ?? playing.OrderByDescending(x => _playingSince.GetValueOrDefault(Id(x)))
+                                   .ThenByDescending(x => Id(x) == _lastId)
+                                   .First();
+                _lastPlayingAt = now;
+            }
+            else
+            {
+                // Nothing playing: the last source stays current while it's open. It shows as paused for
+                // IdleAfterPauseSeconds, then null = idle screen. Closed / nothing open = idle screen right away.
+                chosen = _lastId is not null && seen.Contains(_lastId)
+                    ? sessions.FirstOrDefault(x => Id(x) == _lastId)
+                    : null;
+                if (chosen is null || now - _lastPlayingAt > TimeSpan.FromSeconds(Config.IdleAfterPauseSeconds)) return null;
+            }
+            if (chosen is null) return null;
+            _lastId = chosenId = Id(chosen);
         }
-        else
-        {
-            // Nothing playing: the last source stays current while it's open. It shows as paused for
-            // IdleAfterPauseSeconds, then null = idle screen. Closed / nothing open = idle screen right away.
-            chosen = _lastId is not null && seen.Contains(_lastId)
-                ? sessions.FirstOrDefault(s => SafeId(s) == _lastId)
-                : null;
-            if (chosen is null || now - _lastPlayingAt > TimeSpan.FromSeconds(Config.IdleAfterPauseSeconds)) return null;
-        }
-        if (chosen is null) return null;
-        _lastId = chosen.SourceAppUserModelId;
 
         var props = await chosen.TryGetMediaPropertiesAsync();
-        string title = props?.Title?.Trim() ?? "";
+        string title = StripService(props?.Title?.Trim() ?? "");
         string artist = props?.Artist?.Trim() ?? "";
-        if (title.Length == 0) title = FriendlyName(_lastId);
+        if (IsService(artist)) artist = "";   // some players put their own name where the artist goes
+        if (title.Length == 0) title = FriendlyName(chosenId);
 
         var tl = chosen.GetTimelineProperties();
         var length = tl.EndTime - tl.StartTime;
         var at = tl.LastUpdatedTime.Year > 2000 ? tl.LastUpdatedTime : DateTimeOffset.Now;
 
-        return new Snapshot(_lastId, title, artist, playing.Contains(chosen),
+        return new Snapshot(chosenId, title, artist, playing.Contains(chosen),
             tl.Position - tl.StartTime, length > TimeSpan.Zero ? length : TimeSpan.Zero, at);
     }
 
-    private static string? SafeId(GlobalSystemMediaTransportControlsSession s)
+    // Streaming services that put their own name in the title, mostly through the browser: "Prime Video: Elf",
+    // "Elf - YouTube", "Netflix | Elf", "(3) Elf - YouTube". Longer names first, so "YouTube Music" wins over "YouTube".
+    private const string Services =
+        @"Amazon Prime Video|Prime Video|YouTube Music|YouTube|Netflix|Disney\+|Disney Plus|HBO Max|Hulu|Apple TV\+|Apple TV|Apple Music|" +
+        @"Paramount\+|Crunchyroll|Funimation|Twitch|Vimeo|Plex|Tubi|Pluto TV|SoundCloud|Spotify|Deezer|Amazon Music";
+    private static readonly System.Text.RegularExpressions.Regex ServicePrefix = new(
+        @"^\s*(?:" + Services + @")\s*[:|\-–—]\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex ServiceSuffix = new(
+        @"\s*[|\-–—]\s*(?:" + Services + @")\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex ServiceOnly = new(
+        @"^\s*(?:" + Services + @")\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex TabCount = new(@"^\(\d+\)\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>The title without a streaming service's name around it (left alone if nothing else would remain).</summary>
+    public static string StripService(string title)
     {
-        try { return s.SourceAppUserModelId; } catch { return null; }
+        string t = TabCount.Replace(title, "");
+        t = ServiceSuffix.Replace(ServicePrefix.Replace(t, ""), "").Trim();
+        return t.Length > 0 ? t : title;
     }
+
+    private static bool IsService(string s) => s.Length > 0 && ServiceOnly.IsMatch(s);
 
     private static string FriendlyName(string id)
     {

@@ -190,6 +190,14 @@ The hub is a remote control, not a parent. Apps must keep running if the hub clo
                                            that kind (keeps long screen lists short).
           + "x-category-key":"otherKey" = the kind box reads/writes that (enum) setting, so the
             app can use the same filter; give that setting "x-hidden": true.
+        "x-options-from":"name" (on a string setting or a list column) -> a dropdown of what the app
+                                           detected on this PC: the app writes detected.json next to
+                                           its exe ({"name":["option",..]}); Flux shows the schema's
+                                           own enum first, then those, then the value saved now.
+                                           Flux reloads the page when detected.json changes.
+        Prefer pickers over typed text: a dropdown (enum), x-options-from for things the app can
+        find on the PC (devices, adapters, apps), or a search box like "x-format":"place". Plain
+        text only for names the user makes up (e.g. a label for a place).
         "x-hidden": true                -> setting is loaded/saved/reset but never shown as a row.
         "x-add-title":"Add bind"        -> label of a list setting's add button (default "Add").
         "x-layout":"tabs" (top level)   -> one tab per x-group instead of one long list.

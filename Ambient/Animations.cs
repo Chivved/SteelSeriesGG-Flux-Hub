@@ -3,16 +3,16 @@ namespace Ambient;
 /// <summary>
 /// Looping full-screen "car stereo" screensavers, drawn fresh each frame from the time t (seconds).
 /// 2026-12-11: livelier cube, calmer dots, smoother wave/tunnel ends, surging starfield.
-/// "spectrum" and "hifi" (Visualizer.cs), "descent" (Descent.cs) and "terrain" (Terrain.cs) are audio visualizers; they react to
+/// "spectrum" and "hifi" (Visualizer.cs), "descent" (Descent.cs), "terrain" (Terrain.cs) and "text3d" (Text3D.cs) are audio visualizers; they react to
 /// sound, so "cycle" skips them.
 /// The v1 versions are in backup\2026-12-11 animations v1\.
 /// </summary>
 public static class Animations
 {
-    public static readonly string[] Names = { "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain" };
+    public static readonly string[] Names = { "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "text3d" };
 
     /// <summary>What "cycle" rotates through: the screensavers, not the visualizers.</summary>
-    public static readonly string[] CycleNames = Names.Where(n => n is not ("spectrum" or "hifi" or "descent" or "terrain")).ToArray();
+    public static readonly string[] CycleNames = Names.Where(n => n is not ("spectrum" or "hifi" or "descent" or "terrain" or "text3d")).ToArray();
 
     private const int W = Canvas.W, H = Canvas.H, CX = W / 2, CY = H / 2;
 
@@ -37,6 +37,7 @@ public static class Animations
             case "hifi": Visualizer.DrawHifi(c, t); return true;
             case "descent": Descent.Draw(c, t); return true;
             case "terrain": Terrain.Draw(c, t); return true;
+            case "text3d": Text3D.Draw(c, t); return true;
             default: return false;
         }
     }

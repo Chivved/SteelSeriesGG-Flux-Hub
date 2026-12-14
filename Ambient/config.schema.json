@@ -21,6 +21,10 @@
       "icon": "",
       "description": "Sources, motion and the volume readout."
     },
+    "Status": {
+      "icon": "",
+      "description": "Caps Lock, Num Lock, mic mute and notification icons on the right of the screen."
+    },
     "Hotkeys": {
       "icon": "",
       "description": "Keys that switch screens while you play."
@@ -31,10 +35,10 @@
   "properties": {
     "playingScreen": {
       "type": "string", "default": "info",
-      "enum": ["info", "clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"],
+      "enum": ["info", "clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "text3d", "cycle"],
       "title": "While playing", "x-group": "Screens", "x-order": 1,
       "x-category-key": "playingCategory",
-      "x-categories": { "AIO": ["info", "clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"], "Utility": ["info", "clock"], "Animated": ["cube", "starfield", "tunnel", "wave", "plasma", "dots", "cycle"], "Visualizer": ["spectrum", "hifi", "descent", "terrain"] },
+      "x-categories": { "AIO": ["info", "clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "text3d", "cycle"], "Utility": ["info", "clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery"], "Animated": ["cube", "starfield", "tunnel", "wave", "plasma", "dots", "cycle"], "Visualizer": ["spectrum", "hifi", "descent", "terrain", "text3d"] },
       "description": "Pick a type, then a screen. The type is also what your next / previous hotkeys step through."
     },
     "playingCategory": {
@@ -50,15 +54,15 @@
     "infoOnTrackChangeSeconds": {
       "type": "integer", "default": 0, "minimum": 0,
       "title": "Show track info on new songs (s)", "x-group": "Screens", "x-order": 2, "x-sub": true,
-      "x-show-when": { "playingScreen": ["clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"] },
+      "x-show-when": { "playingScreen": ["clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "text3d", "cycle"] },
       "description": "0 = never."
     },
     "idleScreen": {
       "type": "string", "default": "clock",
-      "enum": ["clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"],
+      "enum": ["clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "text3d", "cycle"],
       "title": "When idle", "x-group": "Screens", "x-order": 3,
       "x-category-key": "idleCategory",
-      "x-categories": { "AIO": ["clock", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "cycle"], "Utility": ["clock"], "Animated": ["cube", "starfield", "tunnel", "wave", "plasma", "dots", "cycle"], "Visualizer": ["spectrum", "hifi", "descent", "terrain"] },
+      "x-categories": { "AIO": ["clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery", "cube", "starfield", "tunnel", "wave", "plasma", "dots", "spectrum", "hifi", "descent", "terrain", "text3d", "cycle"], "Utility": ["clock", "system", "network", "focus", "weather", "worldclock", "sonar", "battery"], "Animated": ["cube", "starfield", "tunnel", "wave", "plasma", "dots", "cycle"], "Visualizer": ["spectrum", "hifi", "descent", "terrain", "text3d"] },
       "description": "Shown when nothing is playing. The type is also what your hotkeys step through."
     },
     "idleAfterPauseSeconds": {
@@ -117,7 +121,7 @@
     "font": {
       "type": "string", "default": "Tahoma",
       "title": "Font", "x-group": "Text", "x-order": 20,
-      "description": "Drawn without smoothing, so small, simple fonts look sharpest."
+      "description": "Drawn without smoothing, so small, simple fonts look sharpest. The ones that look best are listed first."
     },
     "titleSize": {
       "type": "integer", "default": 9, "minimum": 6, "maximum": 40,
@@ -178,10 +182,64 @@
       "x-show-when": { "showVolume": [true] },
       "description": ""
     },
+    "systemLayout": {"type": "string", "default": "bars", "enum": ["bars", "graphs"], "title": "Layout", "x-group": "Screens", "x-order": 1.101, "x-sub": true, "x-enum-descriptions": {"bars": "One row per stat with a bar.", "graphs": "Tiles with the last minute as a graph."}, "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "systemSlot1": {"type": "string", "default": "cpu", "enum": ["cpu", "gpu", "ram", "vram", "fps", "none"], "title": "First", "x-group": "Screens", "x-order": 1.102, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "systemSlot2": {"type": "string", "default": "gpu", "enum": ["cpu", "gpu", "ram", "vram", "fps", "none"], "title": "Second", "x-group": "Screens", "x-order": 1.103, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "systemSlot3": {"type": "string", "default": "ram", "enum": ["cpu", "gpu", "ram", "vram", "fps", "none"], "title": "Third", "x-group": "Screens", "x-order": 1.104, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "systemSlot4": {"type": "string", "default": "vram", "enum": ["cpu", "gpu", "ram", "vram", "fps", "none"], "title": "Fourth", "x-group": "Screens", "x-order": 1.105, "x-sub": true, "description": "FPS needs RivaTuner Statistics Server (comes with MSI Afterburner) running, and shows the game in front.", "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "systemMemoryUnit": {"type": "string", "default": "percent", "enum": ["percent", "gb"], "title": "RAM and VRAM as", "x-enum-descriptions": {"percent": "How full, like the other stats.", "gb": "Gigabytes in use."}, "x-group": "Screens", "x-order": 1.106, "x-sub": true, "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "systemShowTemps": {"type": "boolean", "default": true, "title": "CPU and GPU temperatures", "x-group": "Screens", "x-order": 1.107, "x-sub": true, "description": "GPU: from the graphics driver. CPU: Windows can't read it without a driver, so it shows only while HWiNFO runs with Shared Memory Support on.", "x-show-when": [{"playingScreen": ["system"]}, {"idleScreen": ["system"]}]},
+    "temperatureUnit": {"type": "string", "default": "auto", "enum": ["auto", "celsius", "fahrenheit"], "title": "Temperatures", "x-group": "Screens", "x-order": 1.108, "description": "Auto = what Windows' region uses.", "x-sub": true, "x-show-when": [{"playingScreen": ["system", "weather"]}, {"idleScreen": ["system", "weather"]}]},
+    "networkLayout": {"type": "string", "default": "graph", "enum": ["graph", "numbers", "downloads"], "title": "Layout", "x-group": "Screens", "x-order": 1.201, "x-sub": true, "x-enum-descriptions": {"graph": "Speeds on top, the last two minutes as a graph (download filled, upload as a line).", "numbers": "Big download and upload numbers.", "downloads": "Download tracker: how much the current download has brought in, for how long, and how fast. A download counts from a few seconds above 2 Mb/s until it has been quiet for 8 seconds."}, "x-show-when": [{"playingScreen": ["network"]}, {"idleScreen": ["network"]}]},
+    "networkUnit": {"type": "string", "default": "bytes", "enum": ["bytes", "bits"], "title": "Units", "x-group": "Screens", "x-order": 1.202, "x-sub": true, "x-enum-descriptions": {"bits": "Mb/s, like internet plans.", "bytes": "MB/s, like downloads."}, "x-show-when": [{"playingScreen": ["network"]}, {"idleScreen": ["network"]}]},
+    "networkShowPing": {"type": "boolean", "default": true, "title": "Ping", "x-group": "Screens", "x-order": 1.203, "x-sub": true, "description": "An ordinary ping every 2 seconds while the screen shows.", "x-show-when": [{"playingScreen": ["network"]}, {"idleScreen": ["network"]}]},
+    "networkPingHost": {"type": "string", "default": "1.1.1.1", "title": "Ping", "x-group": "Screens", "x-order": 1.204, "x-sub": true, "x-show-when": [{"playingScreen": ["network"], "networkShowPing": [true]}, {"idleScreen": ["network"], "networkShowPing": [true]}], "enum": ["1.1.1.1", "8.8.8.8", "9.9.9.9", "router"], "x-enum-descriptions": {"1.1.1.1": "Cloudflare.", "8.8.8.8": "Google.", "9.9.9.9": "Quad9.", "router": "Your own router: shows lag inside your home network."}},
+    "networkAdapter": {"type": "string", "default": "auto", "title": "Adapter", "x-group": "Screens", "x-order": 1.205, "x-sub": true, "x-show-when": [{"playingScreen": ["network"]}, {"idleScreen": ["network"]}], "enum": ["auto"], "x-options-from": "networkAdapters", "x-enum-descriptions": {"auto": "The one your internet goes through."}},
+    "focusControls": {"type": "null", "title": "Timer", "x-action": "buttons", "x-buttons": [{"label": "Start / pause", "icon": "", "command": "timer start/pause"}, {"label": "Reset", "icon": "", "command": "timer reset"}, {"label": "Skip", "icon": "", "command": "timer skip"}], "description": "", "x-group": "Screens", "x-order": 1.3, "x-sub": true, "x-show-when": [{"playingScreen": ["focus"]}, {"idleScreen": ["focus"]}]},
+    "focusMode": {"type": "string", "default": "pomodoro", "enum": ["pomodoro", "stopwatch", "countdown"], "title": "Mode", "x-group": "Screens", "x-order": 1.301, "x-sub": true, "x-enum-descriptions": {"pomodoro": "Work, then a break; a long break after a set of sessions.", "stopwatch": "Counts up.", "countdown": "Counts down once."}, "x-show-when": [{"playingScreen": ["focus"]}, {"idleScreen": ["focus"]}]},
+    "pomodoroWorkMinutes": {"type": "integer", "default": 25, "minimum": 1, "maximum": 240, "title": "Work (min)", "x-group": "Screens", "x-order": 1.302, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["pomodoro"]}, {"idleScreen": ["focus"], "focusMode": ["pomodoro"]}]},
+    "pomodoroShortBreakMinutes": {"type": "integer", "default": 5, "minimum": 1, "maximum": 120, "title": "Short break (min)", "x-group": "Screens", "x-order": 1.303, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["pomodoro"]}, {"idleScreen": ["focus"], "focusMode": ["pomodoro"]}]},
+    "pomodoroLongBreakMinutes": {"type": "integer", "default": 15, "minimum": 1, "maximum": 240, "title": "Long break (min)", "x-group": "Screens", "x-order": 1.304, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["pomodoro"]}, {"idleScreen": ["focus"], "focusMode": ["pomodoro"]}]},
+    "pomodoroSessions": {"type": "integer", "default": 4, "minimum": 1, "maximum": 8, "title": "Sessions before a long break", "x-group": "Screens", "x-order": 1.305, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["pomodoro"]}, {"idleScreen": ["focus"], "focusMode": ["pomodoro"]}]},
+    "pomodoroAutoStart": {"type": "boolean", "default": true, "title": "Start the next phase by itself", "x-group": "Screens", "x-order": 1.306, "x-sub": true, "description": "Off = wait for your start key after each phase.", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["pomodoro"]}, {"idleScreen": ["focus"], "focusMode": ["pomodoro"]}]},
+    "countdownMinutes": {"type": "integer", "default": 10, "minimum": 1, "maximum": 1440, "title": "Countdown (min)", "x-group": "Screens", "x-order": 1.307, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["countdown"]}, {"idleScreen": ["focus"], "focusMode": ["countdown"]}]},
+    "focusAlertSeconds": {"type": "integer", "default": 5, "minimum": 0, "maximum": 60, "title": "Alert when time's up (s)", "x-group": "Screens", "x-order": 1.308, "x-sub": true, "description": "Flashes over whatever the screen shows. 0 = no alert.", "x-show-when": [{"playingScreen": ["focus"], "focusMode": ["pomodoro", "countdown"]}, {"idleScreen": ["focus"], "focusMode": ["pomodoro", "countdown"]}]},
+    "weatherLocation": {"type": "string", "default": "", "title": "Place", "x-group": "Screens", "x-order": 1.401, "x-sub": true, "description": "Search, then pick the exact place from the list.", "x-format": "place", "x-show-when": [{"playingScreen": ["weather"]}, {"idleScreen": ["weather"]}]},
+    "weatherView": {"type": "string", "default": "cycle", "enum": ["now", "hours", "days", "cycle"], "title": "Show", "x-group": "Screens", "x-order": 1.402, "x-sub": true, "x-enum-descriptions": {"now": "Current weather.", "hours": "The next 12 hours.", "days": "The next 5 days.", "cycle": "All three in turn."}, "x-show-when": [{"playingScreen": ["weather"]}, {"idleScreen": ["weather"]}]},
+    "weatherCycleSeconds": {"type": "integer", "default": 8, "minimum": 2, "maximum": 120, "title": "Seconds per view", "x-group": "Screens", "x-order": 1.403, "x-sub": true, "description": "", "x-show-when": [{"playingScreen": ["weather"], "weatherView": ["cycle"]}, {"idleScreen": ["weather"], "weatherView": ["cycle"]}]},
+    "weatherWindUnit": {"type": "string", "default": "auto", "enum": ["auto", "km/h", "mph", "m/s"], "title": "Wind", "x-group": "Screens", "x-order": 1.404, "x-sub": true, "description": "Auto = what Windows' region uses.", "x-show-when": [{"playingScreen": ["weather"]}, {"idleScreen": ["weather"]}]},
+    "weatherRefreshMinutes": {"type": "integer", "default": 15, "minimum": 5, "maximum": 180, "title": "Update every (min)", "x-group": "Screens", "x-order": 1.405, "x-sub": true, "description": "Only while the weather screen shows.", "x-show-when": [{"playingScreen": ["weather"]}, {"idleScreen": ["weather"]}]},
+    "worldClockLayout": {"type": "string", "default": "list", "enum": ["list", "big"], "title": "Layout", "x-enum-descriptions": {"list": "Every place on its own line.", "big": "One place at a time, large, taking turns."}, "x-group": "Screens", "x-order": 1.501, "x-sub": true, "x-show-when": [{"playingScreen": ["worldclock"]}, {"idleScreen": ["worldclock"]}]},
+    "worldClockCycleSeconds": {"type": "integer", "default": 5, "minimum": 2, "maximum": 120, "title": "Seconds per place", "description": "", "x-group": "Screens", "x-order": 1.502, "x-sub": true, "x-show-when": [{"playingScreen": ["worldclock"], "worldClockLayout": ["big"]}, {"idleScreen": ["worldclock"], "worldClockLayout": ["big"]}]},
+    "worldClocks": {"type": "array", "maxItems": 3, "title": "Places", "x-group": "Screens", "x-order": 1.503, "x-sub": true, "x-add-title": "Add place", "description": "Up to three. Name is optional (the city of the time zone otherwise).", "default": [{"zone": "America/New_York", "name": ""}, {"zone": "Europe/London", "name": ""}, {"zone": "Asia/Tokyo", "name": ""}], "items": {"type": "object", "properties": {"zone": {"type": "string", "title": "Time zone", "enum": ["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu", "America/Toronto", "America/Vancouver", "America/Mexico_City", "America/Sao_Paulo", "America/Buenos_Aires", "Europe/London", "Europe/Dublin", "Europe/Lisbon", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Amsterdam", "Europe/Stockholm", "Europe/Warsaw", "Europe/Athens", "Europe/Helsinki", "Europe/Istanbul", "Europe/Moscow", "Africa/Cairo", "Africa/Johannesburg", "Africa/Lagos", "Asia/Dubai", "Asia/Karachi", "Asia/Kolkata", "Asia/Bangkok", "Asia/Singapore", "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Seoul", "Asia/Tokyo", "Australia/Perth", "Australia/Sydney", "Pacific/Auckland", "UTC"], "default": "Europe/London"}, "name": {"type": "string", "title": "Name (optional)", "default": "", "maxLength": 16}}}, "x-show-when": [{"playingScreen": ["worldclock"]}, {"idleScreen": ["worldclock"]}]},
+    "sonarShowMaster": {"type": "boolean", "default": false, "title": "Master", "description": "", "x-group": "Screens", "x-order": 1.601, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarShowGame": {"type": "boolean", "default": true, "title": "Game", "description": "", "x-group": "Screens", "x-order": 1.602, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarShowChat": {"type": "boolean", "default": true, "title": "Chat", "description": "", "x-group": "Screens", "x-order": 1.603, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarShowMedia": {"type": "boolean", "default": true, "title": "Media", "description": "", "x-group": "Screens", "x-order": 1.604, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarShowAux": {"type": "boolean", "default": false, "title": "Aux", "description": "Sonar's fifth channel, when it's turned on in Sonar.", "x-group": "Screens", "x-order": 1.605, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarShowMic": {"type": "boolean", "default": true, "title": "Mic", "description": "", "x-group": "Screens", "x-order": 1.606, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarShowChatMix": {"type": "boolean", "default": true, "title": "ChatMix", "description": "The game/chat balance along the bottom.", "x-group": "Screens", "x-order": 1.607, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "sonarStreamerMix": {"type": "string", "default": "streaming", "enum": ["streaming", "monitoring"], "title": "In streamer mode, show", "x-enum-descriptions": {"streaming": "The stream mix (what viewers hear).", "monitoring": "Your own mix (what you hear)."}, "x-group": "Screens", "x-order": 1.608, "x-sub": true, "x-show-when": [{"playingScreen": ["sonar"]}, {"idleScreen": ["sonar"]}]},
+    "batteryDevices": {"type": "array", "default": [], "title": "Devices", "x-add-title": "Add device", "description": "None added = every device that reports a battery. Devices show up here once Ambient has found them (Bluetooth devices connected to Windows, Logitech wireless devices, and SteelSeries Arctis wireless headsets).", "items": {"type": "object", "properties": {"device": {"type": "string", "title": "Device", "x-options-from": "batteryDevices", "x-unique": true}}}, "x-group": "Screens", "x-order": 1.701, "x-sub": true, "x-show-when": [{"playingScreen": ["battery"]}, {"idleScreen": ["battery"]}]},
+    "batteryShowOff": {"type": "boolean", "default": true, "title": "Show devices that are off", "description": "Off ones show as an empty, dotted battery.", "x-group": "Screens", "x-order": 1.702, "x-sub": true, "x-show-when": [{"playingScreen": ["battery"]}, {"idleScreen": ["battery"]}]},
+    "text3dMode": {"type": "string", "default": "auto", "enum": ["auto", "spin", "wave", "orbit", "fly"], "title": "Motion", "x-group": "Screens", "x-order": 1.801, "x-sub": true, "x-enum-descriptions": {"auto": "Takes turns between the others, changing on a drop or every half-minute or so.", "spin": "One word at a time, facing you; every few seconds it flips over to the next.", "wave": "The whole title marches across in a 3D wave; kicks ripple through it.", "orbit": "The title rides a turning carousel ring.", "fly": "Words fly in from far away, hold, then rush past."}, "x-show-when": [{"playingScreen": ["text3d"]}, {"idleScreen": ["text3d"]}]},
+    "text3dText": {"type": "string", "default": "title", "enum": ["title", "artist", "title + artist", "custom"], "title": "Text", "x-enum-descriptions": {"title": "Tags like (Official Video) or - Remastered are left out. When idle it shows the time.", "artist": "When idle it shows the time.", "title + artist": "When idle it shows the time.", "custom": "Your own text, below. Shown whether music plays or not."}, "x-group": "Screens", "x-order": 1.802, "x-sub": true, "x-show-when": [{"playingScreen": ["text3d"]}, {"idleScreen": ["text3d"]}]},
+    "text3dCustomText": {"type": "string", "default": "", "title": "Your text", "description": "Long text flips or scrolls through a few words at a time, like a long title.", "x-group": "Screens", "x-order": 1.8025, "x-sub": true, "x-show-when": [{"playingScreen": ["text3d"], "text3dText": ["custom"]}, {"idleScreen": ["text3d"], "text3dText": ["custom"]}]},
+    "text3dFont": {"type": "string", "default": "Tahoma", "x-format": "font", "title": "Font", "description": "The letters are built from this font, in bold. Chunky fonts (Verdana, Arial Black, Impact) make the most solid letters.", "x-group": "Screens", "x-order": 1.803, "x-sub": true, "x-show-when": [{"playingScreen": ["text3d"]}, {"idleScreen": ["text3d"]}]},
+    "statusCapsLock": {"type": "boolean", "default": true, "title": "Caps Lock", "description": "An arrow icon while Caps Lock is on.", "x-group": "Status", "x-order": 50},
+    "statusNumLock": {"type": "boolean", "default": false, "title": "Num Lock", "description": "A 1 icon while Num Lock is on.", "x-group": "Status", "x-order": 51},
+    "statusMic": {"type": "boolean", "default": true, "title": "Microphone muted", "description": "A crossed-out mic while Windows' recording device is muted.", "x-group": "Status", "x-order": 52},
+    "statusMicSonar": {"type": "boolean", "default": true, "title": "Also Sonar's Mic channel", "description": "Counts Sonar's Mic mute too, when GG Sonar runs. A headset's own mute button only shows if it mutes in Windows or Sonar.", "x-sub": true, "x-group": "Status", "x-order": 53, "x-show-when": {"statusMic": [true]}},
+    "notifications": {"type": "boolean", "default": false, "title": "Notifications", "description": "A bell while new Windows notifications wait in the notification center. Windows asks once for permission; some Windows versions only allow this for apps installed from the Store, and then nothing shows (see log.txt).", "x-group": "Status", "x-order": 54},
+    "notificationApps": {"type": "array", "default": [], "title": "Only from", "x-add-title": "Add app", "description": "None added = every app. Apps show up here once they've sent a notification while Ambient runs.", "items": {"type": "object", "properties": {"app": {"type": "string", "title": "App", "x-options-from": "notificationApps", "x-unique": true}}}, "x-group": "Status", "x-order": 55, "x-sub": true, "x-show-when": {"notifications": [true]}},
+    "notificationPopup": {"type": "boolean", "default": true, "title": "Pop up new ones", "description": "The app, title and text for a few seconds.", "x-group": "Status", "x-order": 56, "x-sub": true, "x-show-when": {"notifications": [true]}},
+    "notificationPopupSeconds": {"type": "integer", "default": 5, "minimum": 1, "maximum": 30, "title": "Pop-up for (s)", "description": "", "x-group": "Status", "x-order": 57, "x-sub": true, "x-show-when": {"notifications": [true], "notificationPopup": [true]}},
+    "statusOverAllScreens": {"type": "boolean", "default": false, "title": "Over every screen", "description": "Off: icons and pop-ups only show on track info, the clock and the utility screens, which make room for them. On: also over animations and visualizers.", "x-group": "Status", "x-order": 58},
+
     "keybinds": {
       "type": "array", "maxItems": 12,
       "title": "Hotkeys", "x-group": "Hotkeys", "x-order": 40, "x-add-title": "Add bind",
-      "description": "To use a bind, set it up in SteelSeries GG: open Engine, configure your keyboard, go to Meta bindings, pick a key and set it to the function key chosen here (F13-F24).",
+      "description": "Timer actions work on any screen (the screen column doesn't matter for them). To use a bind, set it up in SteelSeries GG: open Engine, configure your keyboard, go to Meta bindings, pick a key and set it to the function key chosen here (F13-F24).",
       "default": [
         { "key": "F13", "screen": "playing", "action": "next" },
         { "key": "F14", "screen": "playing", "action": "previous" },
@@ -194,7 +252,7 @@
           "key": { "type": "string", "title": "Key", "enum": ["F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F24"], "default": "F13", "x-unique": true },
           "screen": { "type": "string", "title": "Screen", "enum": ["playing", "idle"], "default": "playing" },
           "action": { "type": "string", "title": "Action", "default": "next",
-            "enum": ["next", "previous", "next category", "previous category"] }
+            "enum": ["next", "previous", "next category", "previous category", "timer start/pause", "timer reset", "timer skip", "timer mode"] }
         }
       }
     }

@@ -101,6 +101,30 @@ public static class Terrain
         return floor + h / (1 + h / 12);   // soft cap, so the skyline stays on a 40 px screen
     }
 
+    // A row's heights never change once it exists (its music is stored with it; the ripple is added on top),
+    // so each is worked out once and kept while the row is in view, instead of ~4000 noise lookups every frame.
+    private const int CacheRows = 64, CacheW = 512;
+    private static readonly long[] CacheK = Enumerable.Repeat(long.MinValue, CacheRows).ToArray();
+    private static readonly int[] CacheBase = new int[CacheRows];
+    private static readonly double[] CacheH = new double[CacheRows * CacheW];
+    private static readonly bool[] CacheHas = new bool[CacheRows * CacheW];
+
+    private static double CachedHeight(long k, int ix, double x, double zw, int gi)
+    {
+        int slot = (int)(k & (CacheRows - 1));
+        if (CacheK[slot] != k)
+        {
+            CacheK[slot] = k;
+            CacheBase[slot] = ix - CacheW / 2;
+            Array.Clear(CacheHas, slot * CacheW, CacheW);
+        }
+        int j = ix - CacheBase[slot];
+        if ((uint)j >= CacheW) return Height(x, zw, GainB[gi], GainM[gi]);
+        int at = slot * CacheW + j;
+        if (!CacheHas[at]) { CacheH[at] = Height(x, zw, GainB[gi], GainM[gi]); CacheHas[at] = true; }
+        return CacheH[at];
+    }
+
     /// <summary>Ridged value noise, 3 octaves: sharp crests, ~0..1.7.</summary>
     private static double Ridged(double x, double z)
     {
@@ -260,7 +284,7 @@ public static class Terrain
             for (int i = 0; i < n; i++)
             {
                 double x = (ix0 + i) * Dx;
-                _curH[i] = Height(x, zw, GainB[gi], GainM[gi]);
+                _curH[i] = CachedHeight(k, ix0 + i, x, zw, gi);
                 _cur[i] = ToCam(x, _curH[i] + rip, zw);
             }
 

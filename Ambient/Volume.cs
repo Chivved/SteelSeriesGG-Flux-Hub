@@ -24,7 +24,7 @@ public sealed class VolumeWatcher
     {
         try
         {
-            if (_endpoint is null || nowMs >= _nextDeviceCheck)
+            if (nowMs >= _nextDeviceCheck)   // also while there is no device: not 20 lookups a second
             {
                 _nextDeviceCheck = nowMs + DeviceCheckMs;
                 Acquire();
